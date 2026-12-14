@@ -1,0 +1,16 @@
+{
+  "name": "capturehub-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=22.22.0" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test --trace off"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

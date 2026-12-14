@@ -10,7 +10,6 @@ namespace CaptureHub.Host;
 
 public static class AppFactory
 {
-    private static readonly string[] ReservedPrefixes = ["/api", "/mcp", "/connect", "/.well-known", "/health"];
 
     public static WebApplication Build(string[] args)
     {
@@ -72,9 +71,26 @@ public static class AppFactory
 
         app.UseStaticFiles();
         app.MapHealthEndpoints();
+        MapShareTargetFallback(app);
         MapSpaFallback(app);
         return app;
     }
+
+    /// <summary>
+    /// The installed app's service worker answers POST /share-target itself and never lets it reach the server.
+    /// If a request arrives anyway (worker not installed or bypassed), say so in a controlled static page.
+    /// It reads no body, saves nothing and echoes nothing (spec 07, spec 08).
+    /// </summary>
+    private static void MapShareTargetFallback(WebApplication app) =>
+        app.MapPost("/share-target", (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Content(
+                "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Nothing was saved</title></head>" +
+                "<body><main><h1>Nothing was saved</h1><p role=\"alert\">Capture Hub could not receive what you shared because the installed app is not ready. Open Capture Hub once, then share again, or paste or upload it there instead.</p><p><a href=\"/capture\">Open Capture Hub</a></p></main></body></html>",
+                "text/html; charset=utf-8",
+                statusCode: StatusCodes.Status409Conflict);
+        });
 
     /// <summary>
     /// Serves the SPA shell for client routes. Reserved server prefixes never fall back to HTML: an unknown
@@ -85,7 +101,7 @@ public static class AppFactory
         app.MapFallback(async context =>
         {
             var path = context.Request.Path;
-            var reserved = ReservedPrefixes.Any(p => path.StartsWithSegments(p, StringComparison.OrdinalIgnoreCase));
+            var reserved = ServerRoutes.IsServerRoute(path);
             var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
             if (reserved || !index.Exists || !HttpMethods.IsGet(context.Request.Method))
             {

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router/dom';
+import { registerServiceWorker } from './pwa/register';
 import { createRouter } from './router';
 import './theme.css';
 
@@ -21,3 +22,5 @@ createRoot(container).render(
     </QueryClientProvider>
   </StrictMode>,
 );
+
+void registerServiceWorker();

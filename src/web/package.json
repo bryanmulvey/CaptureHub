@@ -6,8 +6,8 @@
   "engines": { "node": ">=22.22.0" },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/sw",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "api:types": "openapi-typescript ../../contracts/openapi.yaml -o src/api/schema.d.ts",

@@ -4,7 +4,7 @@ namespace CaptureHub.Host.Http;
 
 /// <summary>
 /// Response hardening from spec 03/08: nosniff, CSP (no inline script, no framing, no plugins),
-/// no-store for every non-asset response, HTML never cached, hashed assets immutable.
+/// no-store for server routes, shell and service worker always revalidated, hashed assets immutable.
 /// </summary>
 public sealed class SecurityHeadersMiddleware(RequestDelegate next, AppSettings settings)
 {
@@ -33,9 +33,12 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, AppSettings 
             if (!headers.ContainsKey("Cache-Control"))
             {
                 var path = ctx.Request.Path;
-                headers["Cache-Control"] = path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable"
-                    : IsHtml(ctx) ? "no-cache"
-                    : "no-store";
+                // Server routes (API, MCP, OAuth, health) are private: never cached. Hashed assets are immutable.
+                // Everything else the host serves from wwwroot (shell HTML, sw.js, manifest, icons) must revalidate,
+                // so a deployed update is picked up while ETags keep it cheap.
+                headers["Cache-Control"] = ServerRoutes.IsServerRoute(path) ? "no-store"
+                    : path.StartsWithSegments("/assets") ? "public, max-age=31536000, immutable"
+                    : "no-cache";
             }
 
             return Task.CompletedTask;
@@ -43,7 +46,4 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next, AppSettings 
 
         return next(context);
     }
-
-    private static bool IsHtml(HttpContext context) =>
-        context.Response.ContentType?.StartsWith("text/html", StringComparison.OrdinalIgnoreCase) == true;
 }

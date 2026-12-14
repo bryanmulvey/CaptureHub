@@ -30,3 +30,6 @@ data/
 __pycache__/
 .venv/
 src/CaptureHub.Host/wwwroot/
+
+# Browser test run state
+tests/E2E/.run/
