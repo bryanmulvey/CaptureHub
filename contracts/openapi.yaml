@@ -1,0 +1,6463 @@
+openapi: 3.1.0
+info:
+  title: Capture Hub REST API
+  version: 1.0.0
+  description: Normative v1 REST contract. See docs/06-api-mcp.md and business rules for conditional validation,
+    status codes and transport behavior.
+servers:
+- url: /api/v1
+paths:
+  /auth/csrf:
+    get:
+      operationId: getCsrf
+      summary: Issue antiforgery token, including anonymous login
+      tags:
+      - auth
+      security: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Csrf'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /auth/login:
+    post:
+      operationId: login
+      summary: Sign in with password; CSRF required
+      tags:
+      - auth
+      security: []
+      x-required-scopes: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+  /auth/session:
+    get:
+      operationId: getSession
+      summary: Return current browser identity and CSRF token
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke browser session
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /auth/password:
+    post:
+      operationId: changePassword
+      summary: Change password and revoke sessions
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+  /capture:
+    post:
+      operationId: capture
+      summary: Universal capture, deterministic parsing, durable mutation ID
+      tags:
+      - capture
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureResult'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptureInput'
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                payload:
+                  type: string
+                  description: JSON-encoded CaptureInput
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  maxItems: 10
+              required:
+              - payload
+              additionalProperties: false
+  /capture/{mutationId}:
+    get:
+      operationId: getCaptureResult
+      summary: Get committed result for client mutation ID
+      tags:
+      - capture
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: mutationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureResult'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes:
+    get:
+      operationId: listNotes
+      summary: List or filter notes
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+          - trash
+          - all
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - note
+          - checklist
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - any
+      - name: includeDescendants
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: pinned
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: completed
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: createdFrom
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: createdTo
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - relevance
+          - manual
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotePage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: createNote
+      summary: Create explicitly typed note or checklist, no command parsing
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteCreate'
+  /search:
+    get:
+      operationId: searchNotes
+      summary: Full-text search with same filters
+      tags:
+      - search
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+          - trash
+          - all
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - note
+          - checklist
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - any
+      - name: includeDescendants
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: pinned
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: completed
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: createdFrom
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: createdTo
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - relevance
+          - manual
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotePage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}:
+    get:
+      operationId: getNote
+      summary: Get note and allowed related entities
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    patch:
+      operationId: updateNote
+      summary: Edit note or completion/tags/pin
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotePatch'
+    delete:
+      operationId: purgeNote
+      summary: Permanently purge only trashed note
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      x-required-scopes:
+      - notes:delete
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/archive:
+    post:
+      operationId: archiveNote
+      summary: Archive note
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/trash:
+    post:
+      operationId: trashNote
+      summary: Trash note
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:delete
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/restore:
+    post:
+      operationId: restoreNote
+      summary: Restore note
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /tags:
+    get:
+      operationId: listTags
+      summary: List tags in tree order
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - tags:read
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: createTag
+      summary: Create tag
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - tags:write
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagCreate'
+  /tags/{tagId}:
+    patch:
+      operationId: updateTag
+      summary: Edit or move tag
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - tags:write
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagPatch'
+    delete:
+      operationId: deleteTag
+      summary: Delete tag, reparent if valid
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - tags:write
+      parameters:
+      - name: tagId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /lists:
+    get:
+      operationId: listChecklists
+      summary: List checklist notes
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 500
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - archived
+          - trash
+          - all
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      - name: tagMode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - all
+          - any
+      - name: includeDescendants
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: pinned
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: completed
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: createdFrom
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: createdTo
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - relevance
+          - manual
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotePage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/items:
+    post:
+      operationId: addChecklistItem
+      summary: Append item to checklist
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemCreate'
+  /notes/{noteId}/items/{itemId}:
+    patch:
+      operationId: updateChecklistItem
+      summary: Edit or toggle item
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ItemPatch'
+    delete:
+      operationId: deleteChecklistItem
+      summary: Remove checklist item
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/items/order:
+    put:
+      operationId: reorderChecklistItems
+      summary: Replace exact order of items
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Reorder'
+  /notes/{noteId}/attachments:
+    post:
+      operationId: addAttachment
+      summary: Upload one or more files
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attachment'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  minItems: 1
+                  maxItems: 10
+              required:
+              - files
+              additionalProperties: false
+  /notes/{noteId}/attachments/{attachmentId}:
+    get:
+      operationId: getAttachment
+      summary: Download private attachment
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: attachmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    delete:
+      operationId: deleteAttachment
+      summary: Remove attachment
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: attachmentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /reminders:
+    get:
+      operationId: listReminders
+      summary: List reminders with state filter
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:read
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - active
+          - paused
+          - completed
+          - cancelled
+      - name: noteId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReminderPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notes/{noteId}/reminders:
+    post:
+      operationId: createReminder
+      summary: Schedule reminder attached to note
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      - reminders:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderCreate'
+      description: Reminder version is independent; note must be active. Lock note and validate active reminder
+        limit.
+  /reminders/{reminderId}:
+    get:
+      operationId: getReminder
+      summary: Get reminder
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:read
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    patch:
+      operationId: updateReminder
+      summary: Edit active/paused reminder
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:write
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReminderPatch'
+  /reminders/{reminderId}/pause:
+    post:
+      operationId: pauseReminder
+      summary: Pause reminder
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:write
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /reminders/{reminderId}/resume:
+    post:
+      operationId: resumeReminder
+      summary: Resume reminder
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:write
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /reminders/{reminderId}/cancel:
+    post:
+      operationId: cancelReminder
+      summary: Cancel reminder
+      tags:
+      - reminders
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - reminders:write
+      parameters:
+      - name: reminderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reminder'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: List in-app notifications
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notifications:read
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      - name: unread
+        in: query
+        required: false
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /notifications/{notificationId}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark notification read idempotently
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notifications:write
+      parameters:
+      - name: notificationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /push/config:
+    get:
+      operationId: getPushConfig
+      summary: VAPID public key and enabled state
+      tags:
+      - push
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushConfig'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /push/subscriptions:
+    get:
+      operationId: listPushSubscriptions
+      summary: List device push subscriptions
+      tags:
+      - push
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PushSubscription'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: registerPushSubscription
+      summary: Register browser subscription
+      tags:
+      - push
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushSubscription'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushInput'
+  /push/subscriptions/{subscriptionId}:
+    delete:
+      operationId: removePushSubscription
+      summary: Unsubscribe browser
+      tags:
+      - push
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: subscriptionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /rules:
+    get:
+      operationId: listRules
+      summary: List deterministic rules
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - rules:read
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: createRule
+      summary: Create rule
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - rules:write
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleInput'
+  /rules/{ruleId}:
+    put:
+      operationId: replaceRule
+      summary: Replace rule
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - rules:write
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Rule'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RuleInput'
+    delete:
+      operationId: deleteRule
+      summary: Delete rule
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - rules:write
+      parameters:
+      - name: ruleId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /rules/preview:
+    post:
+      operationId: previewRules
+      summary: Preview rules without side effects
+      tags:
+      - rules
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - rules:read
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RulePreviewResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RulePreview'
+  /preferences:
+    get:
+      operationId: getPreferences
+      summary: Read owner preferences
+      tags:
+      - preferences
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - preferences:read
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    patch:
+      operationId: updatePreferences
+      summary: Update owner preferences
+      tags:
+      - preferences
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - preferences:write
+      parameters:
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferenceInput'
+  /views/{view}:
+    get:
+      operationId: getView
+      summary: Read persisted view configuration
+      tags:
+      - views
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - preferences:read
+      parameters:
+      - name: view
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - list
+          - board
+          - grid
+          - calendar
+          - swipe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewConfig'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    patch:
+      operationId: updateView
+      summary: Update persisted view configuration
+      tags:
+      - views
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - preferences:write
+      parameters:
+      - name: view
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - list
+          - board
+          - grid
+          - calendar
+          - swipe
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ViewConfig'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewInput'
+  /notes/{noteId}/board-move:
+    post:
+      operationId: moveBoardCard
+      summary: Move between tag columns
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      - tags:read
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveBoard'
+  /notes/{noteId}/grid-move:
+    post:
+      operationId: moveGridCard
+      summary: Move in manual grid ordering
+      tags:
+      - notes
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:write
+      parameters:
+      - name: noteId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveGrid'
+  /calendar:
+    get:
+      operationId: getCalendar
+      summary: Get notes and reminder events within interval
+      tags:
+      - calendar
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - notes:read
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CalendarEntry'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /tokens:
+    get:
+      operationId: listTokens
+      summary: List API token metadata
+      tags:
+      - tokens
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Token'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: createToken
+      summary: Mint scoped PAT, secret shown once
+      tags:
+      - tokens
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenCreated'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenInput'
+  /tokens/{tokenId}:
+    delete:
+      operationId: revokeToken
+      summary: Revoke API token
+      tags:
+      - tokens
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /oauth/grants:
+    get:
+      operationId: listOAuthGrants
+      summary: List authorized MCP clients
+      tags:
+      - oauth
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Grant'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /oauth/grants/{grantId}:
+    delete:
+      operationId: revokeOAuthGrant
+      summary: Revoke OAuth grant and tokens
+      tags:
+      - oauth
+      security:
+      - cookieAuth: []
+      x-required-scopes: []
+      parameters:
+      - name: grantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /webhooks:
+    get:
+      operationId: listWebhooks
+      summary: List webhook destinations
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Webhook'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+    post:
+      operationId: createWebhook
+      summary: Create signed event subscription
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookCreated'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookInput'
+  /webhooks/{webhookId}:
+    put:
+      operationId: updateWebhook
+      summary: Replace webhook config
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Webhook'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookInput'
+    delete:
+      operationId: deleteWebhook
+      summary: Delete subscription, cancel pending deliveries
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '204':
+          description: Success
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /webhooks/{webhookId}/rotate:
+    post:
+      operationId: rotateWebhookSecret
+      summary: Rotate and reveal secret once
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"[0-9]+"$
+        description: Parent note version for nested writes; otherwise target version.
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookCreated'
+          headers:
+            ETag:
+              schema:
+                type: string
+              description: Current aggregate version if applicable.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /webhooks/{webhookId}/test:
+    post:
+      operationId: testWebhook
+      summary: Enqueue synthetic delivery
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /webhooks/{webhookId}/deliveries:
+    get:
+      operationId: listDeliveries
+      summary: List safe delivery status
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 30
+      - name: cursor
+        in: query
+        schema:
+          type: string
+          maxLength: 2048
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryPage'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /webhooks/{webhookId}/deliveries/{deliveryId}/retry:
+    post:
+      operationId: retryDelivery
+      summary: Retry dead delivery
+      tags:
+      - webhooks
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - integrations:manage
+      parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: deliveryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Id'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+  /export:
+    post:
+      operationId: createExport
+      summary: Queue portable export
+      tags:
+      - export
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - data:export
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferJob'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportInput'
+  /import:
+    post:
+      operationId: createImport
+      summary: Upload and queue canonical ZIP import
+      tags:
+      - import
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - data:import
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-Token
+        in: header
+        required: false
+        schema:
+          type: string
+        description: Required for cookie-authenticated requests.
+      responses:
+        '202':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferJob'
+          headers:
+            Location:
+              schema:
+                type: string
+              description: Canonical resource/job URL.
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+              additionalProperties: false
+  /transfers/{jobId}:
+    get:
+      operationId: getTransfer
+      summary: Get job status; requires corresponding export/import scope
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - data:export
+      - data:import
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferJob'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+      x-scope-mode: job-kind
+      description: Requires data:export for export jobs or data:import for import jobs; owner check always applies.
+  /transfers/{jobId}/download:
+    get:
+      operationId: downloadExport
+      summary: Download completed export ZIP
+      tags:
+      - transfers
+      security:
+      - cookieAuth: []
+      - patAuth: []
+      x-required-scopes:
+      - data:export
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '412':
+          $ref: '#/components/responses/Error412'
+        '413':
+          $ref: '#/components/responses/Error413'
+        '422':
+          $ref: '#/components/responses/Error422'
+        '428':
+          $ref: '#/components/responses/Error428'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+        '507':
+          $ref: '#/components/responses/Error507'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: __Host-capturehub
+    patAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque PAT
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      additionalProperties: false
+    Id:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+      additionalProperties: false
+    Version:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - version
+      additionalProperties: false
+    Warning:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+      required:
+      - code
+      - message
+      additionalProperties: false
+    Tag:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 64
+        parentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+        sortOrder:
+          type: integer
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - name
+      - parentId
+      - color
+      - sortOrder
+      - version
+      additionalProperties: false
+    TagCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        parentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+        sortOrder:
+          type: integer
+      required:
+      - name
+      additionalProperties: false
+    TagPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        parentId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+        sortOrder:
+          type: integer
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        noteId:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        mediaType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 1
+        sha256:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - noteId
+      - filename
+      - mediaType
+      - sizeBytes
+      - sha256
+      - createdAt
+      additionalProperties: false
+    Item:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        completed:
+          type: boolean
+        position:
+          type: integer
+        completedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - text
+      - completed
+      - position
+      - completedAt
+      - version
+      additionalProperties: false
+    ItemCreate:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      required:
+      - text
+      additionalProperties: false
+    ItemPatch:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        completed:
+          type: boolean
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    Schedule:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - once
+          - daily
+          - weekly
+          - monthly
+        timezone:
+          type: string
+          maxLength: 100
+        localStart:
+          type: string
+          pattern: ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$
+        interval:
+          type: integer
+          minimum: 1
+          maximum: 365
+          default: 1
+        weekdays:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+          uniqueItems: true
+          maxItems: 7
+        dayOfMonth:
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 31
+          - type: 'null'
+      required:
+      - kind
+      - timezone
+      - localStart
+      additionalProperties: false
+    ReminderCreate:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+      required:
+      - label
+      - schedule
+      additionalProperties: false
+    Reminder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        noteId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+        state:
+          type: string
+          enum:
+          - active
+          - paused
+          - completed
+          - cancelled
+        nextDueAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        lastFiredAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - noteId
+      - label
+      - schedule
+      - state
+      - nextDueAt
+      - lastFiredAt
+      - version
+      additionalProperties: false
+    ReminderPatch:
+      type: object
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 200
+        schedule:
+          $ref: '#/components/schemas/Schedule'
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    Note:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - note
+          - checklist
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        body:
+          type: string
+          maxLength: 100000
+        originalText:
+          anyOf:
+          - type: string
+            maxLength: 100000
+          - type: 'null'
+        source:
+          type: string
+          enum:
+          - web
+          - share
+          - api
+          - mcp
+          - import
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+          - trash
+        completed:
+          type: boolean
+        pinned:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        trashedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        archivedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        manualRank:
+          type: integer
+        version:
+          type: integer
+          minimum: 1
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+      required:
+      - id
+      - type
+      - title
+      - body
+      - originalText
+      - source
+      - status
+      - completed
+      - pinned
+      - createdAt
+      - updatedAt
+      - trashedAt
+      - archivedAt
+      - manualRank
+      - version
+      - tags
+      - attachments
+      - items
+      - reminders
+      additionalProperties: false
+    NoteSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - note
+          - checklist
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        snippet:
+          type: string
+        source:
+          type: string
+          enum:
+          - web
+          - share
+          - api
+          - mcp
+          - import
+        status:
+          type: string
+          enum:
+          - active
+          - archived
+          - trash
+        completed:
+          type: boolean
+        pinned:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        attachmentCount:
+          type: integer
+          minimum: 0
+        itemCount:
+          type: integer
+          minimum: 0
+        completedItemCount:
+          type: integer
+          minimum: 0
+      required:
+      - id
+      - type
+      - title
+      - snippet
+      - source
+      - status
+      - completed
+      - pinned
+      - createdAt
+      - updatedAt
+      - version
+      - tags
+      - attachmentCount
+      - itemCount
+      - completedItemCount
+      additionalProperties: false
+    NoteCreate:
+      type: object
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        body:
+          type: string
+          maxLength: 100000
+        type:
+          type: string
+          enum:
+          - note
+          - checklist
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        items:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+          maxItems: 500
+        pinned:
+          type: boolean
+      required:
+      - body
+      additionalProperties: false
+    NotePatch:
+      type: object
+      properties:
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        body:
+          type: string
+          maxLength: 100000
+        completed:
+          type: boolean
+        pinned:
+          type: boolean
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    CaptureInput:
+      type: object
+      properties:
+        clientMutationId:
+          type: string
+          format: uuid
+        text:
+          type: string
+          maxLength: 100000
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        url:
+          type: string
+          format: uri
+          maxLength: 4096
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        intent:
+          type: string
+          enum:
+          - auto
+          - note
+          - checklist
+          - reminder
+          default: auto
+        items:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 1000
+          maxItems: 500
+        reminder:
+          $ref: '#/components/schemas/ReminderCreate'
+        clientCapturedAt:
+          type: string
+          format: date-time
+      required:
+      - clientMutationId
+      additionalProperties: false
+    CaptureResult:
+      type: object
+      properties:
+        noteId:
+          type: string
+          format: uuid
+        itemId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        reminderId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        version:
+          type: integer
+          minimum: 1
+        outcome:
+          type: string
+          enum:
+          - note
+          - checklist
+          - checklist_item
+          - reminder
+        appliedRuleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+      required:
+      - noteId
+      - itemId
+      - reminderId
+      - version
+      - outcome
+      - appliedRuleIds
+      - warnings
+      additionalProperties: false
+    RuleClause:
+      type: object
+      properties:
+        field:
+          type: string
+          enum:
+          - text
+          - title
+          - tag
+          - source
+        operator:
+          type: string
+          enum:
+          - contains
+          - equals
+          - regex
+          - hasTag
+          - sourceIs
+        value:
+          type: string
+          maxLength: 1000
+      required:
+      - field
+      - operator
+      - value
+      additionalProperties: false
+    RuleCondition:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum:
+          - all
+          - any
+        clauses:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleClause'
+          minItems: 1
+          maxItems: 10
+      required:
+      - mode
+      - clauses
+      additionalProperties: false
+    RuleAction:
+      type: object
+      properties:
+        assignTags:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 10
+        pin:
+          type: boolean
+        routeToChecklist:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required: []
+      additionalProperties: false
+    RuleInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        enabled:
+          type: boolean
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        condition:
+          $ref: '#/components/schemas/RuleCondition'
+        action:
+          $ref: '#/components/schemas/RuleAction'
+      required:
+      - name
+      - enabled
+      - priority
+      - condition
+      - action
+      additionalProperties: false
+    Rule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        enabled:
+          type: boolean
+        priority:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        condition:
+          $ref: '#/components/schemas/RuleCondition'
+        action:
+          $ref: '#/components/schemas/RuleAction'
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - id
+      - name
+      - enabled
+      - priority
+      - condition
+      - action
+      - version
+      additionalProperties: false
+    RulePreview:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 100000
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+        source:
+          type: string
+          enum:
+          - web
+          - share
+          - api
+          - mcp
+          - import
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      required:
+      - text
+      additionalProperties: false
+    RulePreviewResult:
+      type: object
+      properties:
+        appliedRuleIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        candidateTagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        pin:
+          type: boolean
+        routeToChecklist:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+      required:
+      - appliedRuleIds
+      - candidateTagIds
+      - pin
+      - routeToChecklist
+      - warnings
+      additionalProperties: false
+    PreferenceInput:
+      type: object
+      properties:
+        timezone:
+          type: string
+        theme:
+          type: string
+          enum:
+          - system
+          - light
+          - dark
+        defaultView:
+          type: string
+          enum:
+          - list
+          - board
+          - grid
+          - calendar
+          - swipe
+        weekStart:
+          type: string
+          enum:
+          - monday
+          - sunday
+        hideCompleted:
+          type: boolean
+        fontScale:
+          type: string
+          enum:
+          - normal
+          - large
+        clockFormat:
+          type: string
+          enum:
+          - 12h
+          - 24h
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    Preferences:
+      type: object
+      properties:
+        timezone:
+          type: string
+        theme:
+          type: string
+          enum:
+          - system
+          - light
+          - dark
+        defaultView:
+          type: string
+          enum:
+          - list
+          - board
+          - grid
+          - calendar
+          - swipe
+        weekStart:
+          type: string
+          enum:
+          - monday
+          - sunday
+        hideCompleted:
+          type: boolean
+        fontScale:
+          type: string
+          enum:
+          - normal
+          - large
+        clockFormat:
+          type: string
+          enum:
+          - 12h
+          - 24h
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - timezone
+      - theme
+      - defaultView
+      - weekStart
+      - hideCompleted
+      - fontScale
+      - clockFormat
+      - version
+      additionalProperties: false
+    ViewInput:
+      type: object
+      properties:
+        visibleTagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        boardColumnOrder:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        gridSort:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - manual
+      required: []
+      additionalProperties: false
+      minProperties: 1
+    ViewConfig:
+      type: object
+      properties:
+        view:
+          type: string
+          enum:
+          - list
+          - board
+          - grid
+          - calendar
+          - swipe
+        visibleTagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        boardColumnOrder:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+        gridSort:
+          type: string
+          enum:
+          - newest
+          - oldest
+          - manual
+        version:
+          type: integer
+          minimum: 1
+      required:
+      - view
+      - visibleTagIds
+      - boardColumnOrder
+      - gridSort
+      - version
+      additionalProperties: false
+    MoveBoard:
+      type: object
+      properties:
+        fromTagId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        toTagId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        visibleTagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      required:
+      - fromTagId
+      - toTagId
+      - visibleTagIds
+      additionalProperties: false
+    MoveGrid:
+      type: object
+      properties:
+        beforeId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        afterId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - beforeId
+      - afterId
+      additionalProperties: false
+    Reorder:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 100
+      required:
+      - ids
+      additionalProperties: false
+    CalendarEntry:
+      type: object
+      properties:
+        noteId:
+          type: string
+          format: uuid
+        reminderId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        notificationId:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+        kind:
+          type: string
+          enum:
+          - note_created
+          - reminder_due
+          - reminder_fired
+        at:
+          type: string
+          format: date-time
+        title:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+      required:
+      - noteId
+      - reminderId
+      - notificationId
+      - kind
+      - at
+      - title
+      additionalProperties: false
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        noteId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        dueAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - id
+      - noteId
+      - label
+      - dueAt
+      - createdAt
+      - readAt
+      additionalProperties: false
+    PushInput:
+      type: object
+      properties:
+        endpoint:
+          type: string
+          format: uri
+        p256dh:
+          type: string
+        auth:
+          type: string
+      required:
+      - endpoint
+      - p256dh
+      - auth
+      additionalProperties: false
+    PushSubscription:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        lastSuccessAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        disabledAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - id
+      - createdAt
+      - lastSuccessAt
+      - disabledAt
+      additionalProperties: false
+    PushConfig:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        publicKey:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - enabled
+      - publicKey
+      additionalProperties: false
+    TokenInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+            - notes:read
+            - notes:write
+            - notes:delete
+            - tags:read
+            - tags:write
+            - reminders:read
+            - reminders:write
+            - notifications:read
+            - notifications:write
+            - rules:read
+            - rules:write
+            - integrations:manage
+            - data:export
+            - data:import
+            - preferences:read
+            - preferences:write
+          uniqueItems: true
+          minItems: 1
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+      - name
+      - scopes
+      - expiresAt
+      additionalProperties: false
+    Token:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        prefix:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+            - notes:read
+            - notes:write
+            - notes:delete
+            - tags:read
+            - tags:write
+            - reminders:read
+            - reminders:write
+            - notifications:read
+            - notifications:write
+            - rules:read
+            - rules:write
+            - integrations:manage
+            - data:export
+            - data:import
+            - preferences:read
+            - preferences:write
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        revokedAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - id
+      - name
+      - prefix
+      - scopes
+      - expiresAt
+      - createdAt
+      - lastUsedAt
+      - revokedAt
+      additionalProperties: false
+    TokenCreated:
+      type: object
+      properties:
+        token:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/Token'
+      required:
+      - token
+      - metadata
+      additionalProperties: false
+    Grant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientName:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+            - notes:read
+            - notes:write
+            - notes:delete
+            - tags:read
+            - tags:write
+            - reminders:read
+            - reminders:write
+            - notifications:read
+            - notifications:write
+            - rules:read
+            - rules:write
+            - integrations:manage
+            - data:export
+            - data:import
+            - preferences:read
+            - preferences:write
+        createdAt:
+          type: string
+          format: date-time
+      required:
+      - id
+      - clientName
+      - scopes
+      - createdAt
+      additionalProperties: false
+    WebhookInput:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        eventTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - note.created
+            - note.updated
+            - note.archived
+            - note.trashed
+            - note.restored
+            - note.purged
+            - checklist.item_changed
+            - reminder.fired
+          minItems: 1
+          uniqueItems: true
+        enabled:
+          type: boolean
+      required:
+      - url
+      - eventTypes
+      additionalProperties: false
+    Webhook:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+        eventTypes:
+          type: array
+          items:
+            type: string
+            enum:
+            - note.created
+            - note.updated
+            - note.archived
+            - note.trashed
+            - note.restored
+            - note.purged
+            - checklist.item_changed
+            - reminder.fired
+          minItems: 1
+          uniqueItems: true
+        enabled:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+        lastDeliveryStatus:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - sent
+            - dead
+          - type: 'null'
+      required:
+      - id
+      - url
+      - eventTypes
+      - enabled
+      - version
+      - lastDeliveryStatus
+      additionalProperties: false
+    WebhookCreated:
+      type: object
+      properties:
+        webhook:
+          $ref: '#/components/schemas/Webhook'
+        secret:
+          type: string
+      required:
+      - webhook
+      - secret
+      additionalProperties: false
+    Delivery:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventId:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - sent
+          - dead
+        attempts:
+          type: integer
+        lastErrorCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+        nextAttemptAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      required:
+      - id
+      - eventId
+      - eventType
+      - status
+      - attempts
+      - lastErrorCode
+      - nextAttemptAt
+      additionalProperties: false
+    ExportInput:
+      type: object
+      properties:
+        includeCsv:
+          type: boolean
+        includeMarkdown:
+          type: boolean
+      required: []
+      additionalProperties: false
+    TransferJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - import
+          - export
+        state:
+          type: string
+          enum:
+          - queued
+          - running
+          - succeeded
+          - failed
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        errorCode:
+          anyOf:
+          - type: string
+          - type: 'null'
+        summary:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - id
+      - kind
+      - state
+      - createdAt
+      - expiresAt
+      - errorCode
+      additionalProperties: false
+    Login:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+      required:
+      - username
+      - password
+      additionalProperties: false
+    Session:
+      type: object
+      properties:
+        ownerId:
+          type: string
+          format: uuid
+        username:
+          type: string
+        csrfToken:
+          type: string
+      required:
+      - ownerId
+      - username
+      - csrfToken
+      additionalProperties: false
+    Csrf:
+      type: object
+      properties:
+        csrfToken:
+          type: string
+      required:
+      - csrfToken
+      additionalProperties: false
+    PasswordChange:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 14
+          maxLength: 1024
+      required:
+      - currentPassword
+      - newPassword
+      additionalProperties: false
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - unavailable
+      required:
+      - status
+      additionalProperties: false
+    NotePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoteSummary'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    TagPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tag'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    ReminderPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reminder'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    NotificationPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    RulePage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rule'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+    DeliveryPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Delivery'
+        nextCursor:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - items
+      - nextCursor
+      additionalProperties: false
+  responses:
+    Error400:
+      description: Malformed request or invalid field
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error401:
+      description: Authentication required
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error403:
+      description: Scope or CSRF denied
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error404:
+      description: Resource absent
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error409:
+      description: Conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error412:
+      description: Stale version
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error413:
+      description: Payload too large
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error422:
+      description: Domain validation failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error428:
+      description: Precondition required
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error429:
+      description: Rate limit
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+    Error500:
+      description: Unexpected error
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error503:
+      description: Unavailable
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Error507:
+      description: Storage quota exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

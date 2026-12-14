@@ -1,0 +1,31 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+coverage/
+# Node
+node_modules/
+dist/
+.vite/
+playwright-report/
+test-results/
+# Local data, secrets and env (never commit)
+.env
+.env.*
+!.env.example
+secrets/
+data/
+*.pem
+*.key
+*.pfx
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+# Python tooling
+__pycache__/
+.venv/

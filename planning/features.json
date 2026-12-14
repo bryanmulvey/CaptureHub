@@ -1,0 +1,685 @@
+{
+  "version": "1.0.0",
+  "features": [
+    {
+      "id": "FND-001",
+      "title": "Reproducible application foundation",
+      "priority": "P0",
+      "userStory": "As an owner, I want a maintainable local deployment.",
+      "taskId": "T01",
+      "specification": "03-architecture;09-deployment",
+      "operations": [],
+      "acceptanceTestIds": [
+        "FND-001-A",
+        "FND-001-B"
+      ],
+      "validationTaskId": "T01"
+    },
+    {
+      "id": "SEC-001",
+      "title": "Owner identity and session",
+      "priority": "P0",
+      "userStory": "As an owner, I want secure personal access without public signup.",
+      "taskId": "T02",
+      "specification": "08-security",
+      "operations": [
+        "getCsrf",
+        "login",
+        "getSession",
+        "logout",
+        "changePassword"
+      ],
+      "acceptanceTestIds": [
+        "SEC-001-A",
+        "SEC-001-B",
+        "SEC-001-C"
+      ],
+      "validationTaskId": "T02"
+    },
+    {
+      "id": "SEC-002",
+      "title": "Ownership and scoped access",
+      "priority": "P0",
+      "userStory": "As an owner, I want prevent another account or token from reading private data.",
+      "taskId": "T03",
+      "specification": "08-security;04-data-model",
+      "operations": [],
+      "acceptanceTestIds": [
+        "SEC-002-A",
+        "SEC-002-B",
+        "SEC-002-C"
+      ],
+      "validationTaskId": "T14"
+    },
+    {
+      "id": "NTE-001",
+      "title": "Note CRUD",
+      "priority": "P0",
+      "userStory": "As an owner, I want store and edit plain text or Markdown notes.",
+      "taskId": "T04",
+      "specification": "04-data-model;05-business-rules;07-ux",
+      "operations": [
+        "createNote",
+        "getNote",
+        "updateNote",
+        "listNotes"
+      ],
+      "acceptanceTestIds": [
+        "NTE-001-A",
+        "NTE-001-B",
+        "NTE-001-C"
+      ],
+      "validationTaskId": "T04"
+    },
+    {
+      "id": "NTE-002",
+      "title": "Pin, complete, archive, restore and trash",
+      "priority": "P0",
+      "userStory": "As an owner, I want review and recover notes without accidental data loss.",
+      "taskId": "T04",
+      "specification": "05-business-rules",
+      "operations": [
+        "archiveNote",
+        "restoreNote",
+        "trashNote",
+        "purgeNote",
+        "updateNote"
+      ],
+      "acceptanceTestIds": [
+        "NTE-002-A",
+        "NTE-002-B",
+        "NTE-002-C"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "TAG-001",
+      "title": "Nested tags",
+      "priority": "P0",
+      "userStory": "As an owner, I want organize notes using reusable categories.",
+      "taskId": "T05",
+      "specification": "04-data-model;05-business-rules",
+      "operations": [
+        "listTags",
+        "createTag",
+        "updateTag",
+        "deleteTag"
+      ],
+      "acceptanceTestIds": [
+        "TAG-001-A",
+        "TAG-001-B",
+        "TAG-001-C"
+      ],
+      "validationTaskId": "T05"
+    },
+    {
+      "id": "TAG-002",
+      "title": "Tag assignment and filtering",
+      "priority": "P0",
+      "userStory": "As an owner, I want find notes using several categories.",
+      "taskId": "T05",
+      "specification": "05-business-rules",
+      "operations": [
+        "updateNote",
+        "listNotes",
+        "searchNotes"
+      ],
+      "acceptanceTestIds": [
+        "TAG-002-A",
+        "TAG-002-B",
+        "TAG-002-C"
+      ],
+      "validationTaskId": "T05"
+    },
+    {
+      "id": "CAP-001",
+      "title": "Universal capture and original text",
+      "priority": "P0",
+      "userStory": "As an owner, I want save information in one submission without classification.",
+      "taskId": "T06",
+      "specification": "05-business-rules;06-api-mcp",
+      "operations": [
+        "capture",
+        "getCaptureResult"
+      ],
+      "acceptanceTestIds": [
+        "CAP-001-A",
+        "CAP-001-B",
+        "CAP-001-C",
+        "CAP-001-D"
+      ],
+      "validationTaskId": "T06"
+    },
+    {
+      "id": "CAP-002",
+      "title": "Hashtags and command parsing",
+      "priority": "P0",
+      "userStory": "As an owner, I want use predictable shorthand without opening settings.",
+      "taskId": "T06",
+      "specification": "05-business-rules",
+      "operations": [
+        "capture"
+      ],
+      "acceptanceTestIds": [
+        "CAP-002-A",
+        "CAP-002-B",
+        "CAP-002-C"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "FIL-001",
+      "title": "Private attachment storage",
+      "priority": "P0",
+      "userStory": "As an owner, I want save screenshots, PDFs and files with notes.",
+      "taskId": "T07",
+      "specification": "04-data-model;08-security",
+      "operations": [
+        "addAttachment",
+        "getAttachment",
+        "deleteAttachment",
+        "capture"
+      ],
+      "acceptanceTestIds": [
+        "FIL-001-A",
+        "FIL-001-B",
+        "FIL-001-C",
+        "FIL-001-D"
+      ],
+      "validationTaskId": "T07"
+    },
+    {
+      "id": "LST-001",
+      "title": "Checklists and progress",
+      "priority": "P0",
+      "userStory": "As an owner, I want maintain reusable lists with individual completion.",
+      "taskId": "T08",
+      "specification": "05-business-rules;07-ux",
+      "operations": [
+        "listChecklists",
+        "createNote",
+        "addChecklistItem",
+        "updateChecklistItem",
+        "deleteChecklistItem",
+        "reorderChecklistItems"
+      ],
+      "acceptanceTestIds": [
+        "LST-001-A",
+        "LST-001-B",
+        "LST-001-C"
+      ],
+      "validationTaskId": "T08"
+    },
+    {
+      "id": "LST-002",
+      "title": "List capture shorthand",
+      "priority": "P0",
+      "userStory": "As an owner, I want append items from a quick text entry.",
+      "taskId": "T08",
+      "specification": "05-business-rules",
+      "operations": [
+        "capture"
+      ],
+      "acceptanceTestIds": [
+        "LST-002-A",
+        "LST-002-B",
+        "LST-002-C"
+      ],
+      "validationTaskId": "T08"
+    },
+    {
+      "id": "SRC-001",
+      "title": "Full-text and filter search",
+      "priority": "P0",
+      "userStory": "As an owner, I want retrieve saved information using text and filters.",
+      "taskId": "T09",
+      "specification": "05-business-rules;04-data-model",
+      "operations": [
+        "searchNotes",
+        "listNotes"
+      ],
+      "acceptanceTestIds": [
+        "SRC-001-A",
+        "SRC-001-B",
+        "SRC-001-C"
+      ],
+      "validationTaskId": "T09"
+    },
+    {
+      "id": "RUL-001",
+      "title": "Deterministic rules and preview",
+      "priority": "P1",
+      "userStory": "As an owner, I want auto-organize new captures without AI.",
+      "taskId": "T09",
+      "specification": "05-business-rules",
+      "operations": [
+        "listRules",
+        "createRule",
+        "replaceRule",
+        "deleteRule",
+        "previewRules"
+      ],
+      "acceptanceTestIds": [
+        "RUL-001-A",
+        "RUL-001-B",
+        "RUL-001-C",
+        "RUL-001-D"
+      ],
+      "validationTaskId": "T09"
+    },
+    {
+      "id": "PWA-001",
+      "title": "Installable responsive web app",
+      "priority": "P0",
+      "userStory": "As an owner, I want open quick capture on Android and desktop.",
+      "taskId": "T10",
+      "specification": "07-ux;01-product",
+      "operations": [],
+      "acceptanceTestIds": [
+        "PWA-001-A",
+        "PWA-001-B"
+      ],
+      "validationTaskId": "T10"
+    },
+    {
+      "id": "PWA-002",
+      "title": "Android share target",
+      "priority": "P0",
+      "userStory": "As an owner, I want share links, text, screenshots and PDFs into capture.",
+      "taskId": "T10",
+      "specification": "07-ux",
+      "operations": [
+        "capture"
+      ],
+      "acceptanceTestIds": [
+        "PWA-002-A",
+        "PWA-002-B",
+        "PWA-002-C"
+      ],
+      "validationTaskId": "T10"
+    },
+    {
+      "id": "PWA-003",
+      "title": "Durable offline capture queue",
+      "priority": "P0",
+      "userStory": "As an owner, I want capture ideas without network and sync reliably.",
+      "taskId": "T11",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "capture",
+        "getCaptureResult"
+      ],
+      "acceptanceTestIds": [
+        "PWA-003-A",
+        "PWA-003-B",
+        "PWA-003-C",
+        "PWA-003-D"
+      ],
+      "validationTaskId": "T11"
+    },
+    {
+      "id": "REM-001",
+      "title": "One-time reminders",
+      "priority": "P0",
+      "userStory": "As an owner, I want schedule an alert at a chosen time.",
+      "taskId": "T12",
+      "specification": "05-business-rules",
+      "operations": [
+        "createReminder",
+        "getReminder",
+        "updateReminder",
+        "listReminders",
+        "pauseReminder",
+        "resumeReminder",
+        "cancelReminder"
+      ],
+      "acceptanceTestIds": [
+        "REM-001-A",
+        "REM-001-B",
+        "REM-001-C"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "REM-002",
+      "title": "Recurring reminders",
+      "priority": "P0",
+      "userStory": "As an owner, I want schedule repeated daily, weekly and monthly alerts.",
+      "taskId": "T12",
+      "specification": "05-business-rules",
+      "operations": [
+        "createReminder",
+        "updateReminder",
+        "listReminders"
+      ],
+      "acceptanceTestIds": [
+        "REM-002-A",
+        "REM-002-B",
+        "REM-002-C",
+        "REM-002-D"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "REM-003",
+      "title": "Reminder command grammar",
+      "priority": "P0",
+      "userStory": "As an owner, I want set reminders with text instead of forms.",
+      "taskId": "T12",
+      "specification": "05-business-rules",
+      "operations": [
+        "capture"
+      ],
+      "acceptanceTestIds": [
+        "REM-003-A",
+        "REM-003-B",
+        "REM-003-C"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "NOT-001",
+      "title": "In-app notifications and Web Push",
+      "priority": "P1",
+      "userStory": "As an owner, I want receive and review reminders without paid services.",
+      "taskId": "T12",
+      "specification": "05-business-rules;07-ux",
+      "operations": [
+        "listNotifications",
+        "markNotificationRead",
+        "getPushConfig",
+        "listPushSubscriptions",
+        "registerPushSubscription",
+        "removePushSubscription"
+      ],
+      "acceptanceTestIds": [
+        "NOT-001-A",
+        "NOT-001-B",
+        "NOT-001-C"
+      ],
+      "validationTaskId": "T12"
+    },
+    {
+      "id": "UI-001",
+      "title": "List inbox, filters and note detail",
+      "priority": "P0",
+      "userStory": "As an owner, I want review and edit saved information efficiently.",
+      "taskId": "T13",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "listNotes",
+        "getNote",
+        "updateNote"
+      ],
+      "acceptanceTestIds": [
+        "UI-001-A",
+        "UI-001-B"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "UI-002",
+      "title": "Board view",
+      "priority": "P1",
+      "userStory": "As an owner, I want organize notes visually by tags.",
+      "taskId": "T13",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "getView",
+        "updateView",
+        "moveBoardCard"
+      ],
+      "acceptanceTestIds": [
+        "UI-002-A",
+        "UI-002-B",
+        "UI-002-C"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "UI-003",
+      "title": "Flexible grid and ordering",
+      "priority": "P1",
+      "userStory": "As an owner, I want rearrange a visual collection.",
+      "taskId": "T13",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "moveGridCard",
+        "getView",
+        "updateView"
+      ],
+      "acceptanceTestIds": [
+        "UI-003-A",
+        "UI-003-B"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "UI-004",
+      "title": "Calendar view",
+      "priority": "P1",
+      "userStory": "As an owner, I want see captures and reminders on dates.",
+      "taskId": "T13",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "getCalendar"
+      ],
+      "acceptanceTestIds": [
+        "UI-004-A",
+        "UI-004-B"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "UI-005",
+      "title": "Swipe review",
+      "priority": "P1",
+      "userStory": "As an owner, I want process inbox one note at a time.",
+      "taskId": "T13",
+      "specification": "07-ux;05-business-rules",
+      "operations": [
+        "listNotes",
+        "archiveNote",
+        "restoreNote"
+      ],
+      "acceptanceTestIds": [
+        "UI-005-A"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "UI-006",
+      "title": "Preferences and accessibility",
+      "priority": "P1",
+      "userStory": "As an owner, I want customize appearance and use app with keyboard.",
+      "taskId": "T13",
+      "specification": "07-ux",
+      "operations": [
+        "getPreferences",
+        "updatePreferences",
+        "getView",
+        "updateView"
+      ],
+      "acceptanceTestIds": [
+        "UI-006-A",
+        "UI-006-B"
+      ],
+      "validationTaskId": "T13"
+    },
+    {
+      "id": "API-001",
+      "title": "Versioned REST and scoped PATs",
+      "priority": "P0",
+      "userStory": "As an owner, I want automate my data from scripts or Tasker.",
+      "taskId": "T14",
+      "specification": "06-api-mcp;08-security",
+      "operations": [
+        "listTokens",
+        "createToken",
+        "revokeToken"
+      ],
+      "acceptanceTestIds": [
+        "API-001-A",
+        "API-001-B",
+        "API-001-C"
+      ],
+      "validationTaskId": "T14"
+    },
+    {
+      "id": "MCP-001",
+      "title": "OAuth MCP transport",
+      "priority": "P0",
+      "userStory": "As an owner, I want authorize an external AI client without embedding AI.",
+      "taskId": "T15",
+      "specification": "06-api-mcp;08-security",
+      "operations": [
+        "listOAuthGrants",
+        "revokeOAuthGrant"
+      ],
+      "acceptanceTestIds": [
+        "MCP-001-A",
+        "MCP-001-B",
+        "MCP-001-C"
+      ],
+      "validationTaskId": "T15"
+    },
+    {
+      "id": "MCP-002",
+      "title": "MCP tool parity and safety",
+      "priority": "P0",
+      "userStory": "As an owner, I want use external assistants to capture and retrieve my information.",
+      "taskId": "T15",
+      "specification": "06-api-mcp",
+      "operations": [
+        "capture",
+        "getNote",
+        "searchNotes",
+        "updateNote",
+        "createReminder"
+      ],
+      "acceptanceTestIds": [
+        "MCP-002-A",
+        "MCP-002-B",
+        "MCP-002-C"
+      ],
+      "validationTaskId": "T15"
+    },
+    {
+      "id": "INT-001",
+      "title": "Signed outbound webhooks",
+      "priority": "P1",
+      "userStory": "As an owner, I want integrate with external automation systems.",
+      "taskId": "T16",
+      "specification": "05-business-rules;08-security",
+      "operations": [
+        "listWebhooks",
+        "createWebhook",
+        "updateWebhook",
+        "deleteWebhook",
+        "rotateWebhookSecret",
+        "testWebhook",
+        "listDeliveries",
+        "retryDelivery"
+      ],
+      "acceptanceTestIds": [
+        "INT-001-A",
+        "INT-001-B",
+        "INT-001-C"
+      ],
+      "validationTaskId": "T16"
+    },
+    {
+      "id": "DAT-001",
+      "title": "Portable export",
+      "priority": "P1",
+      "userStory": "As an owner, I want retain ownership of all personal records.",
+      "taskId": "T17",
+      "specification": "05-business-rules;09-deployment",
+      "operations": [
+        "createExport",
+        "getTransfer",
+        "downloadExport"
+      ],
+      "acceptanceTestIds": [
+        "DAT-001-A",
+        "DAT-001-B"
+      ],
+      "validationTaskId": "T17"
+    },
+    {
+      "id": "DAT-002",
+      "title": "Import and migration",
+      "priority": "P1",
+      "userStory": "As an owner, I want move portable data to a fresh or existing installation.",
+      "taskId": "T17",
+      "specification": "05-business-rules",
+      "operations": [
+        "createImport",
+        "getTransfer"
+      ],
+      "acceptanceTestIds": [
+        "DAT-002-A",
+        "DAT-002-B"
+      ],
+      "validationTaskId": "T17"
+    },
+    {
+      "id": "OPS-001",
+      "title": "Self-hosted deployment and configuration",
+      "priority": "P0",
+      "userStory": "As an owner, I want run the application on my own infrastructure.",
+      "taskId": "T18",
+      "specification": "09-deployment",
+      "operations": [],
+      "acceptanceTestIds": [
+        "OPS-001-A",
+        "OPS-001-B"
+      ],
+      "validationTaskId": "T18"
+    },
+    {
+      "id": "OPS-002",
+      "title": "Backup and restore",
+      "priority": "P0",
+      "userStory": "As an owner, I want recover from failure without losing my records.",
+      "taskId": "T18",
+      "specification": "09-deployment",
+      "operations": [],
+      "acceptanceTestIds": [
+        "OPS-002-A",
+        "OPS-002-B"
+      ],
+      "validationTaskId": "T18"
+    },
+    {
+      "id": "OPS-003",
+      "title": "Retention, jobs and monitoring",
+      "priority": "P0",
+      "userStory": "As an owner, I want keep service reliable without manual cleanup.",
+      "taskId": "T18",
+      "specification": "03-architecture;09-deployment",
+      "operations": [],
+      "acceptanceTestIds": [
+        "OPS-003-A",
+        "OPS-003-B",
+        "OPS-003-C"
+      ],
+      "validationTaskId": "T18"
+    },
+    {
+      "id": "QLT-001",
+      "title": "Performance, privacy and release gates",
+      "priority": "P0",
+      "userStory": "As an owner, I want trust the complete application under realistic load.",
+      "taskId": "T19",
+      "specification": "01-product;10-testing;11-roadmap",
+      "operations": [],
+      "acceptanceTestIds": [
+        "QLT-001-A",
+        "QLT-001-B",
+        "QLT-001-C"
+      ],
+      "validationTaskId": "T19"
+    }
+  ]
+}

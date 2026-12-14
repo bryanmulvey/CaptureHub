@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recordsPath": {
+      "const": "records.json"
+    },
+    "recordsSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "includeCsv": {
+      "type": "boolean"
+    },
+    "includeMarkdown": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "exportedAt",
+    "recordsPath",
+    "recordsSha256",
+    "includeCsv",
+    "includeMarkdown"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,38 @@
+featureId,title,priority,specification,taskId,validationTaskId,operations,acceptanceTestIds
+FND-001,Reproducible application foundation,P0,03-architecture;09-deployment,T01,T01,,FND-001-A;FND-001-B
+SEC-001,Owner identity and session,P0,08-security,T02,T02,getCsrf;login;getSession;logout;changePassword,SEC-001-A;SEC-001-B;SEC-001-C
+SEC-002,Ownership and scoped access,P0,08-security;04-data-model,T03,T14,,SEC-002-A;SEC-002-B;SEC-002-C
+NTE-001,Note CRUD,P0,04-data-model;05-business-rules;07-ux,T04,T04,createNote;getNote;updateNote;listNotes,NTE-001-A;NTE-001-B;NTE-001-C
+NTE-002,"Pin, complete, archive, restore and trash",P0,05-business-rules,T04,T12,archiveNote;restoreNote;trashNote;purgeNote;updateNote,NTE-002-A;NTE-002-B;NTE-002-C
+TAG-001,Nested tags,P0,04-data-model;05-business-rules,T05,T05,listTags;createTag;updateTag;deleteTag,TAG-001-A;TAG-001-B;TAG-001-C
+TAG-002,Tag assignment and filtering,P0,05-business-rules,T05,T05,updateNote;listNotes;searchNotes,TAG-002-A;TAG-002-B;TAG-002-C
+CAP-001,Universal capture and original text,P0,05-business-rules;06-api-mcp,T06,T06,capture;getCaptureResult,CAP-001-A;CAP-001-B;CAP-001-C;CAP-001-D
+CAP-002,Hashtags and command parsing,P0,05-business-rules,T06,T12,capture,CAP-002-A;CAP-002-B;CAP-002-C
+FIL-001,Private attachment storage,P0,04-data-model;08-security,T07,T07,addAttachment;getAttachment;deleteAttachment;capture,FIL-001-A;FIL-001-B;FIL-001-C;FIL-001-D
+LST-001,Checklists and progress,P0,05-business-rules;07-ux,T08,T08,listChecklists;createNote;addChecklistItem;updateChecklistItem;deleteChecklistItem;reorderChecklistItems,LST-001-A;LST-001-B;LST-001-C
+LST-002,List capture shorthand,P0,05-business-rules,T08,T08,capture,LST-002-A;LST-002-B;LST-002-C
+SRC-001,Full-text and filter search,P0,05-business-rules;04-data-model,T09,T09,searchNotes;listNotes,SRC-001-A;SRC-001-B;SRC-001-C
+RUL-001,Deterministic rules and preview,P1,05-business-rules,T09,T09,listRules;createRule;replaceRule;deleteRule;previewRules,RUL-001-A;RUL-001-B;RUL-001-C;RUL-001-D
+PWA-001,Installable responsive web app,P0,07-ux;01-product,T10,T10,,PWA-001-A;PWA-001-B
+PWA-002,Android share target,P0,07-ux,T10,T10,capture,PWA-002-A;PWA-002-B;PWA-002-C
+PWA-003,Durable offline capture queue,P0,07-ux;05-business-rules,T11,T11,capture;getCaptureResult,PWA-003-A;PWA-003-B;PWA-003-C;PWA-003-D
+REM-001,One-time reminders,P0,05-business-rules,T12,T12,createReminder;getReminder;updateReminder;listReminders;pauseReminder;resumeReminder;cancelReminder,REM-001-A;REM-001-B;REM-001-C
+REM-002,Recurring reminders,P0,05-business-rules,T12,T12,createReminder;updateReminder;listReminders,REM-002-A;REM-002-B;REM-002-C;REM-002-D
+REM-003,Reminder command grammar,P0,05-business-rules,T12,T12,capture,REM-003-A;REM-003-B;REM-003-C
+NOT-001,In-app notifications and Web Push,P1,05-business-rules;07-ux,T12,T12,listNotifications;markNotificationRead;getPushConfig;listPushSubscriptions;registerPushSubscription;removePushSubscription,NOT-001-A;NOT-001-B;NOT-001-C
+UI-001,"List inbox, filters and note detail",P0,07-ux;05-business-rules,T13,T13,listNotes;getNote;updateNote,UI-001-A;UI-001-B
+UI-002,Board view,P1,07-ux;05-business-rules,T13,T13,getView;updateView;moveBoardCard,UI-002-A;UI-002-B;UI-002-C
+UI-003,Flexible grid and ordering,P1,07-ux;05-business-rules,T13,T13,moveGridCard;getView;updateView,UI-003-A;UI-003-B
+UI-004,Calendar view,P1,07-ux;05-business-rules,T13,T13,getCalendar,UI-004-A;UI-004-B
+UI-005,Swipe review,P1,07-ux;05-business-rules,T13,T13,listNotes;archiveNote;restoreNote,UI-005-A
+UI-006,Preferences and accessibility,P1,07-ux,T13,T13,getPreferences;updatePreferences;getView;updateView,UI-006-A;UI-006-B
+API-001,Versioned REST and scoped PATs,P0,06-api-mcp;08-security,T14,T14,listTokens;createToken;revokeToken,API-001-A;API-001-B;API-001-C
+MCP-001,OAuth MCP transport,P0,06-api-mcp;08-security,T15,T15,listOAuthGrants;revokeOAuthGrant,MCP-001-A;MCP-001-B;MCP-001-C
+MCP-002,MCP tool parity and safety,P0,06-api-mcp,T15,T15,capture;getNote;searchNotes;updateNote;createReminder,MCP-002-A;MCP-002-B;MCP-002-C
+INT-001,Signed outbound webhooks,P1,05-business-rules;08-security,T16,T16,listWebhooks;createWebhook;updateWebhook;deleteWebhook;rotateWebhookSecret;testWebhook;listDeliveries;retryDelivery,INT-001-A;INT-001-B;INT-001-C
+DAT-001,Portable export,P1,05-business-rules;09-deployment,T17,T17,createExport;getTransfer;downloadExport,DAT-001-A;DAT-001-B
+DAT-002,Import and migration,P1,05-business-rules,T17,T17,createImport;getTransfer,DAT-002-A;DAT-002-B
+OPS-001,Self-hosted deployment and configuration,P0,09-deployment,T18,T18,,OPS-001-A;OPS-001-B
+OPS-002,Backup and restore,P0,09-deployment,T18,T18,,OPS-002-A;OPS-002-B
+OPS-003,"Retention, jobs and monitoring",P0,03-architecture;09-deployment,T18,T18,,OPS-003-A;OPS-003-B;OPS-003-C
+QLT-001,"Performance, privacy and release gates",P0,01-product;10-testing;11-roadmap,T19,T19,,QLT-001-A;QLT-001-B;QLT-001-C

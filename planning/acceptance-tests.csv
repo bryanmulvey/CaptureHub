@@ -1,0 +1,105 @@
+featureId,testId,layer,preconditions,action,expected
+FND-001,FND-001-A,ops,Fresh repo and compatible Docker,Run locked restore/build and Compose dev startup,App and PostgreSQL start; readiness succeeds; dependency versions recorded
+FND-001,FND-001-B,ops,DB absent or incompatible,Request readiness,503; no sensitive info
+SEC-001,SEC-001-A,integration,Owner created via CLI,Login with valid credentials and CSRF; logout,"Secure cookie, owner session, then 401"
+SEC-001,SEC-001-B,integration,Valid account,Attempt repeated wrong passwords; omit CSRF,"Generic error, lockout/rate limit; CSRF write denied"
+SEC-001,SEC-001-C,integration,Two sessions,Change password,Both old sessions invalid; new password works
+SEC-002,SEC-002-A,integration,"Owners A/B, B owns objects",A requests B note/item/tag/reminder/file through direct and nested IDs,"404, no B data; scoped lists only A"
+SEC-002,SEC-002-B,integration,PAT lacks write scope,Call write endpoint,403 before object lookup; unchanged state
+SEC-002,SEC-002-C,integration,Cookie session,POST without antiforgery,403; no change
+NTE-001,NTE-001-A,integration,Authenticated owner,"Create note, retrieve, edit with current ETag",Original saved; version increments; body exact
+NTE-001,NTE-001-B,integration,Two editors at version 1,"Save A, then save B with 1",412 for B; no lost edit
+NTE-001,NTE-001-C,e2e,Note contains script and javascript link,Render preview,No script executes; unsafe link blocked
+NTE-002,NTE-002-A,integration,Active pinned note with reminder,Archive then restore,"Pin cleared, reminder paused, active after restore"
+NTE-002,NTE-002-B,integration,Trashed note,Restore then attempt permanent purge,Restore works; active purge denied 409
+NTE-002,NTE-002-C,integration,Trash older than retention,Run purge job,Metadata removed and file deletion queued; ledger retained
+TAG-001,TAG-001-A,integration,Root Home,"Create child Repairs, rename, move","Correct tree, uniqueness and color persisted"
+TAG-001,TAG-001-B,integration,Depth 5 tree,"Create depth 6, cycle or sibling duplicate",422 or 409; no change
+TAG-001,TAG-001-C,integration,Tag with children and dependent rule,Delete tag,Reparent if no collision; remove assignments; rule disabled
+TAG-002,TAG-002-A,integration,"Notes tagged A, B and both",Filter A+B all then any,Only both for all; union for any
+TAG-002,TAG-002-B,integration,Parent P child C,Filter P with and without descendants,Child-only note included only with expansion
+TAG-002,TAG-002-C,integration,Note tagged A,Assign B explicitly with current version,Tags match supplied replacement; version increments
+CAP-001,CAP-001-A,integration,Authenticated owner,Submit text and URL without tags,"One active note, original text preserved, URL no network fetch"
+CAP-001,CAP-001-B,integration,Blank text and no file/title/URL,Submit capture,422; no note
+CAP-001,CAP-001-C,integration,Same clientMutationId twice concurrently,Submit identical requests,One note; both return original result
+CAP-001,CAP-001-D,integration,Committed mutation ID,Replay different text or after purge,Different 409; identical original IDs after purge
+CAP-002,CAP-002-A,integration,No home tag,Capture Buy batteries #home and #pin example,"Tag created, original retained; pin command no tag"
+CAP-002,CAP-002-B,integration,"Text contains URL fragment, code, escaped hash",Capture text,No false hashtag; explicit note intent skips parser
+CAP-002,CAP-002-C,integration,Invalid reminder-like text,Capture auto intent,"Raw note saved, warning; explicit invalid reminder -> 422"
+FIL-001,FIL-001-A,integration,Valid image/PDF and note,Upload and download as owner,Bytes/hash match; no public URL; note version increments
+FIL-001,FIL-001-B,integration,File exceeds size or owner quota,Upload,413 or 507; no orphan reference
+FIL-001,FIL-001-C,integration,Malicious path and HTML file,Upload and view/download,No path traversal or executable inline content
+FIL-001,FIL-001-D,integration,DB transaction fails after staging,Inject fault then reconcile,No note reference; orphan removed safely
+LST-001,LST-001-A,integration,Named checklist,"Add two items, complete one, reorder, delete","Progress accurate, order stable, note version advances"
+LST-001,LST-001-B,integration,Existing list title case-insensitive,Create duplicate,409; original unchanged
+LST-001,LST-001-C,integration,Stale version or reorder missing ID,Submit reorder,412 or 422; no partial reorder
+LST-002,LST-002-A,integration,Active Groceries list,Capture Add milk to Groceries,Appends exactly one item; returns item/list IDs
+LST-002,LST-002-B,integration,Missing target list,Capture Add milk to Groceries,Raw note saved with list_not_found
+LST-002,LST-002-C,integration,No list exists,Capture #createlist Groceries followed by - Milk,Creates list with item; duplicate title rejected
+SRC-001,SRC-001-A,integration,Seed note bodies/title/item text with known phrases,"Search quoted phrase, date/status/type/tag filters",Correct scoped matches; archived excluded by default
+SRC-001,SRC-001-B,integration,31 equal timestamp matches,Page limit 30 then cursor,Stable no duplicates in unchanged data
+SRC-001,SRC-001-C,integration,Tampered cursor or changed filters,Request next page,400; no arbitrary query execution
+RUL-001,RUL-001-A,integration,Two enabled matching rules,Preview and capture matching text,Preview no writes; union tags; priority first route; pin OR
+RUL-001,RUL-001-B,integration,Route rule matches with attachment or explicit note,Capture,"Note saved, no unintended list append; warning where applicable"
+RUL-001,RUL-001-C,integration,Invalid regex or foreign tag,Save rule,422/404; no rule persisted
+RUL-001,RUL-001-D,integration,Rule deleted target or regex timeout,Capture,Other valid rules run; warning; content retained
+PWA-001,PWA-001-A,manual,Trusted HTTPS and Android Chrome,Install and launch app,Standalone launcher opens capture; save text <=2 app actions after typing
+PWA-001,PWA-001-B,e2e,360px and desktop viewport,Navigate capture/inbox/editor with keyboard,No layout overflow except board; visible focus and labels
+PWA-002,PWA-002-A,manual,Installed PWA on Android,"Share URL, selected text, screenshot and PDF from real apps",Share target opens prefilled draft; save once persists all data
+PWA-002,PWA-002-B,e2e,Unsupported share target,Use capture paste/upload fallback,Same capture outcome without OS share
+PWA-002,PWA-002-C,manual,Shared draft,Cancel or storage failure,No server note; honest failure/status
+PWA-003,PWA-003-A,manual,Previously signed-in installed PWA,"Go offline, submit text/file, restart, reconnect","Queued persisted, exactly one server note; acknowledgment removes local copy"
+PWA-003,PWA-003-B,e2e,"Queue owner A, auth switches to B",Attempt drain,No replay as B; A draft retained
+PWA-003,PWA-003-C,e2e,401/429/422/507 or network failure,Drain pending queue,Correct pause/backoff/actionable failure; no silent loss
+PWA-003,PWA-003-D,e2e,Queue reaches storage limit,Submit new draft,Explicit error; existing entries intact
+REM-001,REM-001-A,integration,Fake clock and active note,"Create future once reminder, advance clock, run scan twice","One occurrence/notification, state completed"
+REM-001,REM-001-B,integration,Past once or invalid zone,Create structured schedule,422; no reminder
+REM-001,REM-001-C,integration,Paused once in past,Resume,422 until edited; cancelled terminal
+REM-002,REM-002-A,integration,Fake clock with DST gap and overlap,Schedule 02:30 spring and 01:30 fall in America/New_York,"Gap shift +1h, earlier overlap instant"
+REM-002,REM-002-B,integration,Monthly day 31,Advance Jan through Mar,Feb clamps; Mar 31 restored
+REM-002,REM-002-C,integration,Several missed dates and worker restart,Run due scan,Most recent within 24h fires once; older skipped; future next
+REM-002,REM-002-D,unit,"Weekly interval 2, multiple weekdays",Compute across week boundary,"Anchored ISO week, selected weekdays correct"
+REM-003,REM-003-A,integration,Owner zone Denver and fake clock,"Capture relative, tomorrow, ISO date, every Monday",Correct structured schedule and note
+REM-003,REM-003-B,e2e,Offline relative reminder,Submit after reconnect,Relative to server receipt; UI warns queued timing
+REM-003,REM-003-C,integration,PAT lacks reminders:write,Capture explicit reminder command,403; no side effects
+NOT-001,NOT-001-A,integration,Push not configured,Reminder fires; open notification and mark read,"In-app works, unread count updates"
+NOT-001,NOT-001-B,integration,Push fake returns 410 then transient failures,Deliver events,Disable expired subscription; retry transient; no duplicate in-app
+NOT-001,NOT-001-C,manual,Actual Android with push enabled,"Grant permission, fire reminder, click",Generic alert; opens authenticated note/notification
+UI-001,UI-001-A,e2e,Pinned and ordinary notes,"Open list, hide completed, search and navigate detail",Correct order/filter; edit and conflict states
+UI-001,UI-001-B,e2e,Network unavailable or no data,Open inbox,"Honest loading/error/empty state, capture remains available"
+UI-002,UI-002-A,integration,"Note with tags A and X, visible A/B",Move A card to B,"A removed, B added, X preserved"
+UI-002,UI-002-B,integration,Multi-tag note,Move to untagged column,"All board-visible tags removed, unrelated preserved"
+UI-002,UI-002-C,e2e,Keyboard-only user,Move using menu,Same result as drag
+UI-003,UI-003-A,integration,Manual sort with 3 notes,Move note between neighbors,Order persists after reload
+UI-003,UI-003-B,e2e,Filtered grid or stale version,Attempt move,UI disables filtered reorder; stale rejected
+UI-004,UI-004-A,integration,Owner zone with UTC boundary crossing,Open month/day agenda,Dates local; created vs due vs fired labeled
+UI-004,UI-004-B,integration,Query interval 93 days,Request calendar,422; no unbounded query
+UI-005,UI-005-A,e2e,Pinned plus three unpinned active notes,"Open swipe, skip then archive then undo","Oldest unpinned first, skip no write, archive/restore correct"
+UI-006,UI-006-A,integration,"Owner updates dark theme, large text and timezone",Reload on second browser,Preferences persisted; reminders unchanged
+UI-006,UI-006-B,e2e,Core pages at 200% zoom and keyboard only,Run axe and manual focus check,No critical/serious accessibility findings; functions reachable
+API-001,API-001-A,integration,Cookie-auth owner,"Create read-only PAT, use, revoke","Secret once; reads allowed, writes 403, revoked 401"
+API-001,API-001-B,contract,Published contract,Run operation schema/status parity checks,"All paths, methods, scopes and schemas match implementation"
+API-001,API-001-C,integration,Rate limit exceeded,Send excess requests,429 and Retry-After; no private body in logs
+MCP-001,MCP-001-A,manual,Registered compatible client,"Discover metadata, PKCE login/consent, initialize, list tools",Valid scoped token; stable tool inventory
+MCP-001,MCP-001-B,contract,Wrong audience/redirect/PKCE or revoked token,Attempt connection or refresh,Denied; no tool execution
+MCP-001,MCP-001-C,ops,Local private deployment,Review client connection docs,Reachability and unsupported clients explicitly documented
+MCP-002,MCP-002-A,contract,Authorized SDK client,"Call capture, search, update, list, reminder tools","Schema-valid results, identical business rules to REST"
+MCP-002,MCP-002-B,contract,Read-only scope and hostile note content,Call write and read note,Write denied; content treated as data; no purge/admin tools
+MCP-002,MCP-002-C,contract,Stale expectedVersion and invalid arguments,Call update tool,"Tool error, no mutation"
+INT-001,INT-001-A,integration,Enabled test destination,Capture note and inspect fake delivery,"Stable event ID, HMAC verifies, minimal payload"
+INT-001,INT-001-B,integration,Transient then terminal failures,Run retry worker with fake clock,"Correct delays, dead-letter status, manual retry if enabled"
+INT-001,INT-001-C,integration,"Private IP, DNS rebinding or redirect",Create/deliver webhook,"Blocked, no private network request"
+DAT-001,DAT-001-A,integration,Notes/tags/items/files/reminders/rules,Export with CSV and Markdown,Manifest+hashes+canonical JSON+optional derivatives; no credentials
+DAT-001,DAT-001-B,integration,Foreign job ID or expired job,Download,404; expired file cleaned
+DAT-002,DAT-002-A,integration,Valid exported ZIP with file and collisions,Import into fresh then existing owner,"IDs remapped, bytes preserved, tag reuse, lists renamed, rules disabled and reminders paused"
+DAT-002,DAT-002-B,integration,"ZIP traversal, invalid hash, foreign reference or quota breach",Import,Failed job with safe code; zero partial domain writes
+OPS-001,OPS-001-A,ops,Clean host and secret files,"Provision owner, migrate, start Compose with TLS","App reachable, DB/app ports private, no default password"
+OPS-001,OPS-001-B,ops,Misconfigured origin or read-only data root,Start deployment,Fail safely with diagnostic; no secrets logged
+OPS-002,OPS-002-A,ops,"Seeded DB, attachments and encrypted integration config","Backup, restore to isolated volumes",Record counts/hash/key decryption correct; measured RPO/RTO
+OPS-002,OPS-002-B,ops,Interrupted backup,Fail copy then retry,Maintenance lock released; prior backup intact
+OPS-003,OPS-003-A,integration,"Expired trash, transfer, idempotency and orphan staging",Run cleanup twice,Only eligible data removed; idempotent
+OPS-003,OPS-003-B,integration,Worker killed during delivery or due scan,Restart,"Lease recovered, occurrence unique, durable work not lost"
+OPS-003,OPS-003-C,ops,Low disk and failed jobs,Run diagnostics,Safe actionable metrics; no note bodies
+QLT-001,QLT-001-A,ops,"2vCPU/4GiB, seeded 10k/25k notes",Measure 5 concurrent captures and search p95,Capture <750ms server and <2s LAN UI; search <500ms server
+QLT-001,QLT-001-B,ops,Release candidate,"Run full CI, manual Android/MCP, restore, security review",Every required acceptance ID mapped to evidence; blockers reported
+QLT-001,QLT-001-C,ops,Network monitoring with push/webhooks disabled,Exercise core and MCP operations,"No AI, telemetry or external URL fetching"

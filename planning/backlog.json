@@ -1,0 +1,444 @@
+{
+  "version": "1.0.0",
+  "tasks": [
+    {
+      "id": "T01",
+      "title": "Foundation and compatibility spikes",
+      "dependsOn": [],
+      "gate": "G0",
+      "status": "not_started",
+      "featureIds": [
+        "FND-001"
+      ],
+      "validationFeatureIds": [
+        "FND-001"
+      ],
+      "work": "Build skeleton, package pins, Compose dev, contracts validators, test harness; spike MCP/OAuth/PWA, record decisions and blockers.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Identity, sessions and owner CLI",
+      "dependsOn": [
+        "T01"
+      ],
+      "gate": "G0",
+      "status": "not_started",
+      "featureIds": [
+        "SEC-001"
+      ],
+      "validationFeatureIds": [
+        "SEC-001"
+      ],
+      "work": "Implement Identity, CSRF, password change, owner bootstrap and login UI.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Owner-scoped persistence and authorization",
+      "dependsOn": [
+        "T02"
+      ],
+      "gate": "G0",
+      "status": "not_started",
+      "featureIds": [
+        "SEC-002"
+      ],
+      "validationFeatureIds": [],
+      "work": "Migrations, composite FKs, scope policy and cross-owner test harness. Token validation interface; mint/revoke in T14.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Notes and lifecycle",
+      "dependsOn": [
+        "T03"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "NTE-001",
+        "NTE-002"
+      ],
+      "validationFeatureIds": [
+        "NTE-001"
+      ],
+      "work": "Notes CRUD, versioning, lifecycle, Markdown editor, trash/purge and basic inbox.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Tags and filtering",
+      "dependsOn": [
+        "T04"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "TAG-001",
+        "TAG-002"
+      ],
+      "validationFeatureIds": [
+        "TAG-001",
+        "TAG-002"
+      ],
+      "work": "Tag hierarchy, assignments, filter semantics, tag UI.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Capture pipeline",
+      "dependsOn": [
+        "T05"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "CAP-001",
+        "CAP-002"
+      ],
+      "validationFeatureIds": [
+        "CAP-001"
+      ],
+      "work": "Capture API, durable dedup, parser/hashtag handling; defer list/reminder branches to T08/T12 and test those there.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "Attachments",
+      "dependsOn": [
+        "T06"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "FIL-001"
+      ],
+      "validationFeatureIds": [
+        "FIL-001"
+      ],
+      "work": "Private blob store, multipart capture, download/delete, quota/reconciliation.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "Checklists",
+      "dependsOn": [
+        "T06"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "LST-001",
+        "LST-002"
+      ],
+      "validationFeatureIds": [
+        "LST-001",
+        "LST-002"
+      ],
+      "work": "Checklist UI, item CRUD/reorder and capture grammar list branch.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "Search and rules",
+      "dependsOn": [
+        "T07",
+        "T08"
+      ],
+      "gate": "G1",
+      "status": "not_started",
+      "featureIds": [
+        "SRC-001",
+        "RUL-001"
+      ],
+      "validationFeatureIds": [
+        "SRC-001",
+        "RUL-001"
+      ],
+      "work": "Postgres FTS, paging, deterministic rule engine and preview UI.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "Android PWA and share",
+      "dependsOn": [
+        "T09"
+      ],
+      "gate": "G2",
+      "status": "not_started",
+      "featureIds": [
+        "PWA-001",
+        "PWA-002"
+      ],
+      "validationFeatureIds": [
+        "PWA-001",
+        "PWA-002"
+      ],
+      "work": "Service worker shell, manifest, share draft storage, quick capture, install/manual smoke.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "Offline queue",
+      "dependsOn": [
+        "T10"
+      ],
+      "gate": "G2",
+      "status": "not_started",
+      "featureIds": [
+        "PWA-003"
+      ],
+      "validationFeatureIds": [
+        "PWA-003"
+      ],
+      "work": "IndexedDB queue, owner partition, replay/retry, logout handling and real Android checks.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "Reminders and notifications",
+      "dependsOn": [
+        "T09",
+        "T11"
+      ],
+      "gate": "G2",
+      "status": "not_started",
+      "featureIds": [
+        "REM-001",
+        "REM-002",
+        "REM-003",
+        "NOT-001"
+      ],
+      "validationFeatureIds": [
+        "NTE-002",
+        "CAP-002",
+        "REM-001",
+        "REM-002",
+        "REM-003",
+        "NOT-001"
+      ],
+      "work": "Structured/command schedules, durable poller, in-app and web push, recurrence tests.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T13",
+      "title": "Views and settings",
+      "dependsOn": [
+        "T09",
+        "T12"
+      ],
+      "gate": "G3",
+      "status": "not_started",
+      "featureIds": [
+        "UI-001",
+        "UI-002",
+        "UI-003",
+        "UI-004",
+        "UI-005",
+        "UI-006"
+      ],
+      "validationFeatureIds": [
+        "UI-001",
+        "UI-002",
+        "UI-003",
+        "UI-004",
+        "UI-005",
+        "UI-006"
+      ],
+      "work": "List, board, grid, calendar, swipe, preferences, accessibility.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "REST integration and PAT management",
+      "dependsOn": [
+        "T13"
+      ],
+      "gate": "G3",
+      "status": "not_started",
+      "featureIds": [
+        "API-001"
+      ],
+      "validationFeatureIds": [
+        "SEC-002",
+        "API-001"
+      ],
+      "work": "Scoped PAT issuance/revocation, operation contract parity, Swagger UI protected by session, sample Tasker/curl.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "MCP server and OAuth",
+      "dependsOn": [
+        "T14"
+      ],
+      "gate": "G3",
+      "status": "not_started",
+      "featureIds": [
+        "MCP-001",
+        "MCP-002"
+      ],
+      "validationFeatureIds": [
+        "MCP-001",
+        "MCP-002"
+      ],
+      "work": "OAuth discovery/consent/grants, tool registration/validation, actual client interoperability.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "Webhook integration",
+      "dependsOn": [
+        "T12",
+        "T14"
+      ],
+      "gate": "G3",
+      "status": "not_started",
+      "featureIds": [
+        "INT-001"
+      ],
+      "validationFeatureIds": [
+        "INT-001"
+      ],
+      "work": "Signed outbox, public-only SSRF guard, retry/rotate status UI.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T17",
+      "title": "Import and export",
+      "dependsOn": [
+        "T13",
+        "T14",
+        "T16"
+      ],
+      "gate": "G3",
+      "status": "not_started",
+      "featureIds": [
+        "DAT-001",
+        "DAT-002"
+      ],
+      "validationFeatureIds": [
+        "DAT-001",
+        "DAT-002"
+      ],
+      "work": "Versioned ZIP jobs, validation/remap, portability and UI.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T18",
+      "title": "Production ops and recovery",
+      "dependsOn": [
+        "T15",
+        "T17"
+      ],
+      "gate": "G4",
+      "status": "not_started",
+      "featureIds": [
+        "OPS-001",
+        "OPS-002",
+        "OPS-003"
+      ],
+      "validationFeatureIds": [
+        "OPS-001",
+        "OPS-002",
+        "OPS-003"
+      ],
+      "work": "Compose TLS, backup restore, migrations, maintenance, retention/diagnostics, runbooks.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    },
+    {
+      "id": "T19",
+      "title": "Full release verification",
+      "dependsOn": [
+        "T18"
+      ],
+      "gate": "G4",
+      "status": "not_started",
+      "featureIds": [
+        "QLT-001"
+      ],
+      "validationFeatureIds": [
+        "QLT-001"
+      ],
+      "work": "All acceptance, benchmarks, Android/MCP manual evidence, security/a11y, release docs.",
+      "definitionOfDone": [
+        "Implement specified scope and update docs/contracts as needed.",
+        "Pass acceptance cases assigned for validation at this task and applicable cross-cutting tests.",
+        "Record actual test commands/results, blockers, and changed files in planning/status.md."
+      ]
+    }
+  ]
+}
