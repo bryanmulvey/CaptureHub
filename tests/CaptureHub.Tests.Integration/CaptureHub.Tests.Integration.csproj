@@ -11,6 +11,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\CaptureHub.Host\CaptureHub.Host.csproj" />
+    <ProjectReference Include="..\..\spikes\CaptureHub.Spike.OAuthMcp\CaptureHub.Spike.OAuthMcp.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="NodaTime.Testing" />

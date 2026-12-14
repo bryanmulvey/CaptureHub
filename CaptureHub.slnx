@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/spikes/">
+    <Project Path="spikes/CaptureHub.Spike.OAuthMcp/CaptureHub.Spike.OAuthMcp.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CaptureHub.Application/CaptureHub.Application.csproj" />
     <Project Path="src/CaptureHub.Domain/CaptureHub.Domain.csproj" />
