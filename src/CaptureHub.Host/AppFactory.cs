@@ -14,6 +14,7 @@ public static class AppFactory
 
     public static WebApplication Build(string[] args)
     {
+        RuntimeSelfCheck.EnsureOrThrow();
         var builder = WebApplication.CreateBuilder(args);
         var settings = AppSettings.Load(builder.Configuration, builder.Environment.IsProduction());
 

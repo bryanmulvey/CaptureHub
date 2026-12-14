@@ -1,0 +1,71 @@
+# Local DEVELOPMENT stack: plain HTTP on localhost only, separate dev secrets, never for production.
+# Start:  scripts/dev-secrets.sh && docker compose -f infra/compose.dev.yaml up -d --build --wait
+name: capturehub-dev
+
+services:
+  db:
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: capturehub
+      POSTGRES_USER: capturehub
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55432:5432" # dev only; production publishes no database port
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U capturehub -d capturehub"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Explicit one-shot migration (spec 09): the app never migrates itself; readiness fails on a mismatch.
+  migrate:
+    build: { context: .., dockerfile: Dockerfile }
+    image: capturehub-app:dev
+    command: ["migrate"]
+    environment: &app-env
+      ASPNETCORE_ENVIRONMENT: Development
+      PUBLIC_ORIGIN: http://localhost:5080
+      DB_CONNECTION_FILE: /run/secrets/db_connection
+      DATA_ROOT: /data
+      LOG_LEVEL: Information
+    secrets: [db_connection]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    image: capturehub-app:dev
+    environment: *app-env
+    secrets: [db_connection]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - app-data:/data
+    ports:
+      - "127.0.0.1:5080:8080" # dev only; production exposes only the proxy
+    healthcheck:
+      test: ["CMD", "dotnet", "CaptureHub.Host.dll", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      start_period: 15s
+      retries: 6
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ./secrets/dev/db_password
+  db_connection:
+    file: ./secrets/dev/db_connection
+
+volumes:
+  db-data:
+  app-data:

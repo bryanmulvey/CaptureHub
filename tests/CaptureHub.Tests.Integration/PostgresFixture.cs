@@ -11,7 +11,7 @@ namespace CaptureHub.Tests.Integration;
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime
 {
-    public const string Image = "postgres:17-alpine";
+    public const string Image = "postgres:17-bookworm";
 
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image).Build();
 

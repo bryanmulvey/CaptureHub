@@ -30,3 +30,17 @@ Status accepted by delegation; change only with a documented reason, affected re
 - A6: No mandatory external costs; domain/host/push network costs depend on deployment. No cost estimate guaranteed.
 - A7: UI does not exactly replicate MindChuk; scope based on requested product goals and previous decisions, with additional security/portability defaults. SMS/WhatsApp/email/extension deferred intentionally.
 - A8: All schemas are logical specifications; generated code, exact dependency versions, performance, browser behavior and live integration are not tested in this planning package.
+
+## Implementation decisions (added during build)
+
+Recorded as the build proceeds. Each follows the spec rule: change only with a documented reason, affected artifacts and migration implications.
+
+| ADR | Decision | Reason | Consequence |
+|---|---|---|---|
+| 016 | Compose files and the Caddyfile live in `infra/`; shell scripts live in `scripts/`. | Resolves a conflict between `03-architecture` (everything in `infra/`) and `09-deployment` (scripts in `scripts/`). | Paths in runbooks follow this split. |
+| 017 | Application may reference `Microsoft.EntityFrameworkCore` (abstractions, `DbSet`, async LINQ) but never a provider; there is no generic repository. | Use cases need `IQueryable`/`DbSet`; wrapping EF behind a repository adds code with no isolation benefit and the spec forbids it. | Providers (Npgsql), Identity and the DbContext implementation stay in Infrastructure. Enforced by `ArchitectureTests`. |
+| 018 | One `AppDbContext` (Identity and domain tables, one migration chain), snake_case names via `EFCore.NamingConventions`. | Spec allows Identity in a separate context but a single context gives real foreign keys from every `owner_id` to the user row and one `migrate` step. | OpenIddict entities join the same context in T15. |
+| 019 | TypeScript is pinned to 5.9.x, not the current 7.x. | `typescript-eslint` supports TypeScript below 6.1 and `openapi-typescript` requires 5.x; newer majors would break lint and generated API types. | Revisit when both tools support the newer major. |
+| 020 | `InvariantGlobalization` is OFF; the runtime image is the chiseled `-extra` variant (ICU included); startup fails fast if NFKC normalization does not work. | With invariant globalization `string.Normalize` silently returns its input, which would break tag-name uniqueness (spec 04) without any error. Verified in T01. | Runtime image is slightly larger. A self-check runs at every start and in the unit tests. |
+| 021 | PostgreSQL runs from Debian-based `postgres:17-bookworm`, not Alpine; tests use the same image. | Alpine's musl libc has no real locale support, so text ordering and dump/restore portability would differ from typical hosts. | Larger image, predictable collation. |
+| 022 | CLI verbs and the web host resolve the environment identically (`ASPNETCORE_ENVIRONMENT`, then `DOTNET_ENVIRONMENT`, default Production). | Found in the T01 container smoke test: the generic host read only `DOTNET_ENVIRONMENT`, so `migrate` ran as Production while the app ran as Development. | Regression tests in `CliEnvironmentTests`. |

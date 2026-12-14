@@ -1,0 +1,16 @@
+**/bin
+**/obj
+**/node_modules
+**/TestResults
+.git
+.github
+secrets
+**/secrets
+data
+tests
+docs
+planning
+BUILD_PLAN.md
+src/CaptureHub.Host/wwwroot
+src/web/dist
+infra/secrets

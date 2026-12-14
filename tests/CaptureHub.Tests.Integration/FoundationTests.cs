@@ -43,11 +43,11 @@ public sealed class FoundationTests(PostgresFixture postgres)
             ["PUBLIC_ORIGIN"] = "http://localhost",
             ["DB_CONNECTION"] = connection,
             ["DATA_ROOT"] = dataRoot,
-            ["ENVIRONMENT"] = "Testing",
+            ["ASPNETCORE_ENVIRONMENT"] = "Testing", // the same variable the container sets; no --environment argument
         };
 
-        var first = await Cli.TryRunAsync(["migrate", "--environment", "Testing"], overrides);
-        var second = await Cli.TryRunAsync(["migrate", "--environment", "Testing"], overrides);
+        var first = await Cli.TryRunAsync(["migrate"], overrides);
+        var second = await Cli.TryRunAsync(["migrate"], overrides);
         Assert.Equal(0, first);
         Assert.Equal(0, second);
 

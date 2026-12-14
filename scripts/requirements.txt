@@ -1,0 +1,4 @@
+# Pinned tooling for contract validation and traceability (spec 03/10). Install in a virtualenv.
+PyYAML==6.0.4
+jsonschema==4.26.0
+openapi-spec-validator==0.9.0

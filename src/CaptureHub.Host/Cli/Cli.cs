@@ -23,14 +23,61 @@ public static class Cli
         {
             case "migrate":
                 return await RunWithHostAsync(args, configurationOverrides, MigrateAsync);
+            case "healthcheck":
+                return await HealthCheckAsync(args);
             default:
                 return null;
         }
     }
 
+    /// <summary>
+    /// Container health probe (the runtime image has no shell or curl): exits 0 only if /health/ready answers 200.
+    /// Restricted to loopback so it cannot be used to reach other hosts.
+    /// </summary>
+    private static async Task<int> HealthCheckAsync(string[] args)
+    {
+        var url = args.Length > 1 ? args[1] : "http://127.0.0.1:8080/health/ready";
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || !uri.IsLoopback)
+        {
+            await Console.Error.WriteLineAsync("healthcheck only probes loopback addresses.");
+            return 2;
+        }
+
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
+        try
+        {
+            using var response = await http.GetAsync(uri);
+            return response.IsSuccessStatusCode ? 0 : 1;
+        }
+        catch (HttpRequestException)
+        {
+            return 1;
+        }
+        catch (TaskCanceledException)
+        {
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// The web host reads ASPNETCORE_ENVIRONMENT but the generic host used by CLI verbs reads only
+    /// DOTNET_ENVIRONMENT, so without this a verb could run as Production while the app runs as Development
+    /// (or the reverse). Both entry points must agree. Explicit overrides win; the default is Production.
+    /// </summary>
+    public static string ResolveEnvironmentName(Func<string, string?> lookup) =>
+        FirstNonBlank(lookup("ASPNETCORE_ENVIRONMENT"), lookup("DOTNET_ENVIRONMENT")) ?? Environments.Production;
+
+    private static string? FirstNonBlank(params string?[] values) => values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+
     private static async Task<int> RunWithHostAsync(string[] args, IReadOnlyDictionary<string, string?>? configurationOverrides, Func<IServiceProvider, Task<int>> command)
     {
-        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(args);
+        RuntimeSelfCheck.EnsureOrThrow();
+        var environmentName = ResolveEnvironmentName(key =>
+            configurationOverrides is not null && configurationOverrides.TryGetValue(key, out var overridden)
+                ? overridden
+                : Environment.GetEnvironmentVariable(key));
+        var builder = Microsoft.Extensions.Hosting.Host.CreateApplicationBuilder(
+            new HostApplicationBuilderSettings { Args = args, EnvironmentName = environmentName });
         if (configurationOverrides is not null)
         {
             builder.Configuration.AddInMemoryCollection(configurationOverrides);
