@@ -17,6 +17,7 @@
     <PackageReference Include="NodaTime.Testing" />
     <PackageReference Include="Hangfire.Core" />
     <PackageReference Include="Hangfire.PostgreSql" />
+    <Compile Include="..\CaptureHub.Tests.Unit\Support\WebPushReceiver.cs" Link="Support\WebPushReceiver.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
