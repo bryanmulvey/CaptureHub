@@ -59,6 +59,16 @@
           "Npgsql": "10.0.4"
         }
       },
+      "Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime": {
+        "type": "Direct",
+        "requested": "[10.0.4, )",
+        "resolved": "10.0.4",
+        "contentHash": "lDk3ZJgXayZPz4/cpORPoKMtxacgNv5GdfPmoEOggmu6TGPVr+rqzNY4OTvNcEVwhsnmMR7NKJKU8c8MBZmvdA==",
+        "dependencies": {
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.4",
+          "Npgsql.NodaTime": "10.0.4"
+        }
+      },
       "Humanizer.Core": {
         "type": "Transitive",
         "resolved": "2.14.1",
@@ -169,6 +179,15 @@
         "type": "Transitive",
         "resolved": "10.0.4",
         "contentHash": "m2VCpcU9MKD8lLxTn+YaNIRWd+Gz3y/9wIaM+2ifDF24xZ2Kvvjx4CDB2BIgobr1Gj6a/gsdmfz1sQ+kmd7liw=="
+      },
+      "Npgsql.NodaTime": {
+        "type": "Transitive",
+        "resolved": "10.0.4",
+        "contentHash": "U8lqjtmkybxQlWsSvuO6uyS1+Sogr8MODCxopHTAYuzIPMp2IzIAQT1UJLcjsAhTmql2EYWheT47IAVkx+ubOQ==",
+        "dependencies": {
+          "NodaTime": "3.2.2",
+          "Npgsql": "10.0.4"
+        }
       },
       "System.CodeDom": {
         "type": "Transitive",

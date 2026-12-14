@@ -12,7 +12,12 @@ namespace CaptureHub.Host.Cli;
 /// </summary>
 public static class Cli
 {
-    public static async Task<int?> TryRunAsync(string[] args, IReadOnlyDictionary<string, string?>? configurationOverrides = null)
+    public static async Task<int?> TryRunAsync(
+        string[] args,
+        IReadOnlyDictionary<string, string?>? configurationOverrides = null,
+        TextReader? stdin = null,
+        TextWriter? stdout = null,
+        TextWriter? stderr = null)
     {
         if (args.Length == 0)
         {
@@ -25,6 +30,11 @@ public static class Cli
                 return await RunWithHostAsync(args, configurationOverrides, MigrateAsync);
             case "healthcheck":
                 return await HealthCheckAsync(args);
+            case "owner":
+                return await RunWithHostAsync(
+                    args,
+                    configurationOverrides,
+                    services => OwnerCommands.RunAsync(args, services, stdin ?? Console.In, stdout ?? Console.Out, stderr ?? Console.Error));
             default:
                 return null;
         }

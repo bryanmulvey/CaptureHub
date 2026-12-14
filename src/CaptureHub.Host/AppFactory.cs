@@ -1,10 +1,10 @@
+using CaptureHub.Host.Auth;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Health;
 using CaptureHub.Host.Http;
 using CaptureHub.Infrastructure;
 using CaptureHub.Infrastructure.Storage;
 using Microsoft.AspNetCore.HttpOverrides;
-using NodaTime;
 
 namespace CaptureHub.Host;
 
@@ -21,8 +21,17 @@ public static class AppFactory
         dataRoot.EnsureWritable(); // fail startup if the data volume is inaccessible (spec 09)
 
         builder.Services.AddSingleton(settings);
-        builder.Services.AddSingleton<IClock>(SystemClock.Instance);
         builder.Services.AddInfrastructure(settings.ResolveConnectionString(), dataRoot);
+        builder.Services.AddOwnerWebAuth(settings);
+
+        // Strict request JSON (contract: unknown fields and wrong types are 400) and bad-request exceptions surface as
+        // Problem Details through the exception handler instead of an empty 400.
+        builder.Services.ConfigureHttpJsonOptions(options =>
+        {
+            options.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
+            options.SerializerOptions.RespectNullableAnnotations = true;
+        });
+        builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
         builder.Logging.ClearProviders();
         builder.Logging.AddJsonConsole(o => o.IncludeScopes = true);
@@ -30,6 +39,9 @@ public static class AppFactory
         // The framework's request logs include query strings (search text). We log our own, query-free, lines.
         builder.Logging.AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore", LogLevel.Warning);
+        // The framework's exception-handler log writes the full exception message (connection details, user content).
+        // Our handler below logs the exception type and stack only.
+        builder.Logging.AddFilter("Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware", LogLevel.None);
 
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
@@ -56,21 +68,50 @@ public static class AppFactory
             app.UseForwardedHeaders();
         }
 
+        app.UseMiddleware<PublicSchemeMiddleware>();
         app.UseMiddleware<RequestIdMiddleware>();
         app.UseExceptionHandler(errors => errors.Run(async context =>
         {
             var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Unhandled");
             var feature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>();
+            if (feature?.Error is BadHttpRequestException bad)
+            {
+                // Client error (malformed JSON, unknown field, oversized body): never a 500, never echoing the input.
+                var status = bad.StatusCode is >= 400 and < 500 ? bad.StatusCode : StatusCodes.Status400BadRequest;
+                var (code, title) = status switch
+                {
+                    StatusCodes.Status413PayloadTooLarge => ("payload_too_large", "Request body too large"),
+                    StatusCodes.Status415UnsupportedMediaType => ("unsupported_media_type", "Unsupported media type"),
+                    _ => ("invalid_request", "Malformed request"),
+                };
+                await Problems.Create(context, status, code, title).ExecuteAsync(context);
+                return;
+            }
+
             // Type and stack only: exception messages can carry user content or connection details.
             logger.LogError("Unhandled {ExceptionType} {StackTrace}", feature?.Error.GetType().FullName, feature?.Error.StackTrace);
             await Problems.Create(context, StatusCodes.Status500InternalServerError, "internal_error", "Unexpected error").ExecuteAsync(context);
         }));
+        // Responses that carry only a status (Kestrel's 413, a routing 405) still get a Problem Details body.
+        app.UseStatusCodePages(async context =>
+        {
+            var http = context.HttpContext;
+            var (code, title) = Problems.ForStatus(http.Response.StatusCode);
+            await Problems.Create(http, http.Response.StatusCode, code, title).ExecuteAsync(http);
+        });
         app.UseMiddleware<HostGuardMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
         app.UseMiddleware<RequestLoggingMiddleware>();
 
         app.UseStaticFiles();
+        app.UseRouting();
+        app.UseRateLimiter();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.UseMiddleware<CsrfMiddleware>();
+
         app.MapHealthEndpoints();
+        app.MapAuthEndpoints();
         MapShareTargetFallback(app);
         MapSpaFallback(app);
         return app;
@@ -90,7 +131,7 @@ public static class AppFactory
                 "<body><main><h1>Nothing was saved</h1><p role=\"alert\">Capture Hub could not receive what you shared because the installed app is not ready. Open Capture Hub once, then share again, or paste or upload it there instead.</p><p><a href=\"/capture\">Open Capture Hub</a></p></main></body></html>",
                 "text/html; charset=utf-8",
                 statusCode: StatusCodes.Status409Conflict);
-        });
+        }).AllowAnonymous();
 
     /// <summary>
     /// Serves the SPA shell for client routes. Reserved server prefixes never fall back to HTML: an unknown
@@ -111,6 +152,6 @@ public static class AppFactory
 
             context.Response.ContentType = "text/html; charset=utf-8";
             await context.Response.SendFileAsync(index);
-        });
+        }).AllowAnonymous();
     }
 }

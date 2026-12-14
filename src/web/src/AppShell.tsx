@@ -1,11 +1,39 @@
-import { Outlet } from 'react-router';
+import { useState } from 'react';
+import { Link, Outlet } from 'react-router';
+import { useAuth } from './auth/AuthProvider';
 
 export function AppShell() {
+  const { state, signOut } = useAuth();
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+
+  async function onSignOut() {
+    setSignOutError(null);
+    const failure = await signOut();
+    if (failure !== null) setSignOutError('Could not sign out. Check your connection and try again.');
+  }
+
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      <header className="app-header">
+        <Link to="/" className="brand">
+          Capture Hub
+        </Link>
+        {state.status === 'authenticated' && (
+          <nav aria-label="Account">
+            <span className="who">{state.session.username}</span>
+            <Link to="/account/password">Change password</Link>
+            <button type="button" onClick={() => void onSignOut()}>
+              Sign out
+            </button>
+          </nav>
+        )}
+      </header>
+      <p role="status" aria-live="polite" className="app-status">
+        {signOutError}
+      </p>
       <main id="main" tabIndex={-1}>
         <Outlet />
       </main>

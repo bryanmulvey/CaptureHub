@@ -10,11 +10,17 @@ public sealed class HostFactory : WebApplicationFactory<Program>
 {
     private readonly string _connectionString;
     private readonly string _publicOrigin;
+    private readonly Action<IServiceCollection>? _configureServices;
 
-    public HostFactory(string connectionString, string? dataRoot = null, string publicOrigin = "http://localhost")
+    public HostFactory(
+        string connectionString,
+        string? dataRoot = null,
+        string publicOrigin = "http://localhost",
+        Action<IServiceCollection>? configureServices = null)
     {
         _connectionString = connectionString;
         _publicOrigin = publicOrigin;
+        _configureServices = configureServices;
         DataRoot = dataRoot ?? Path.Combine(Path.GetTempPath(), $"ch-test-{Guid.NewGuid():N}");
     }
 
@@ -28,7 +34,11 @@ public sealed class HostFactory : WebApplicationFactory<Program>
         builder.UseSetting("PUBLIC_ORIGIN", _publicOrigin);
         builder.UseSetting("DB_CONNECTION", _connectionString);
         builder.UseSetting("DATA_ROOT", DataRoot);
-        builder.ConfigureServices(services => services.AddSingleton<ILoggerProvider>(Logs));
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<ILoggerProvider>(Logs);
+            _configureServices?.Invoke(services);
+        });
     }
 
     protected override void Dispose(bool disposing)

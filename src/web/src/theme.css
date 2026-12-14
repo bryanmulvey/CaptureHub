@@ -88,3 +88,103 @@ h1 {
     transition: none !important;
   }
 }
+
+/* Header and forms */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--space) * 3);
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: calc(var(--space) * 3) calc(var(--space) * 6) 0;
+}
+
+.app-header .brand {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.app-header nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--space) * 4);
+}
+
+.who {
+  color: var(--muted);
+}
+
+a {
+  color: var(--accent);
+}
+
+.app-status {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 calc(var(--space) * 6);
+  min-height: 1.5em;
+  color: var(--danger);
+}
+
+.form {
+  display: grid;
+  gap: calc(var(--space) * 4);
+  max-width: 420px;
+}
+
+.field {
+  display: grid;
+  gap: calc(var(--space) * 1);
+}
+
+label {
+  font-weight: 600;
+}
+
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: calc(var(--space) * 2) calc(var(--space) * 3);
+  min-height: 44px;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: calc(var(--space) * 2) calc(var(--space) * 4);
+  min-height: 44px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.form-error {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--danger);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}

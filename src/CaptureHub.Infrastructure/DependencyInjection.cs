@@ -1,10 +1,12 @@
 using CaptureHub.Application.Health;
+using CaptureHub.Infrastructure.Identity;
 using CaptureHub.Infrastructure.Persistence;
 using CaptureHub.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NodaTime;
 
 namespace CaptureHub.Infrastructure;
 
@@ -14,6 +16,8 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(options => DatabaseConfiguration.Configure(options, connectionString));
         services.AddSingleton(dataRoot);
+        services.TryAddSingleton<IClock>(SystemClock.Instance);
+        services.AddOwnerIdentity();
 
         // The key ring lives on the private volume, separate from the database (spec 04/08).
         services.AddDataProtection()

@@ -1,3 +1,4 @@
+using CaptureHub.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -13,8 +14,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public const string MigrationsHistoryTable = "__ef_migrations_history";
 
+    public DbSet<OwnerSession> OwnerSessions => Set<OwnerSession>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.ApplyConfiguration(new OwnerSessionConfiguration());
     }
 }

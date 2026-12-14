@@ -9,7 +9,7 @@ public static class HealthEndpoints
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
         // Liveness: process only. No dependencies, no data.
-        app.MapGet("/health/live", () => Results.Json(new { status = "live" })).ExcludeFromDescription();
+        app.MapGet("/health/live", () => Results.Json(new { status = "live" })).ExcludeFromDescription().AllowAnonymous();
 
         // Readiness: database reachable AND migration-compatible, storage writable. Reports only check names and ok/fail.
         app.MapGet("/health/ready", async (IEnumerable<IReadinessCheck> checks, CancellationToken requestAborted) =>
@@ -24,7 +24,7 @@ public static class HealthEndpoints
             return Results.Json(
                 new { status = ready ? "ready" : "unavailable", checks = results },
                 statusCode: ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
-        }).ExcludeFromDescription();
+        }).ExcludeFromDescription().AllowAnonymous();
 
         return app;
     }

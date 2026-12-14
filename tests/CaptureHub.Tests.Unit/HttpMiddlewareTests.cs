@@ -70,3 +70,21 @@ public sealed class HttpMiddlewareTests
         Assert.True((await Call(Settings(false), "localhost:5080", "/capture", IPAddress.Loopback)).NextCalled);
     }
 }
+
+public sealed class ProblemStatusTests
+{
+    [Theory]
+    [InlineData(400, "invalid_request")]
+    [InlineData(401, "unauthenticated")]
+    [InlineData(403, "forbidden")]
+    [InlineData(404, "not_found")]
+    [InlineData(405, "method_not_allowed")]
+    [InlineData(413, "payload_too_large")]
+    [InlineData(415, "unsupported_media_type")]
+    [InlineData(429, "too_many_attempts")]
+    [InlineData(500, "internal_error")]
+    [InlineData(503, "internal_error")]
+    [InlineData(418, "request_failed")]
+    public void A_bare_status_maps_to_a_stable_machine_code(int status, string code) =>
+        Assert.Equal(code, CaptureHub.Host.Http.Problems.ForStatus(status).Code);
+}

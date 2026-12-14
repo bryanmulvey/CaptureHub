@@ -41,9 +41,31 @@ dotnet build src/CaptureHub.Host
 cd tests/E2E && npm ci && npm run e2e         # Chromium; the host starts itself on http://localhost:5081
 ```
 
+`npm run e2e` runs `tests/E2E/run.sh`: it starts a throwaway `postgres:17-bookworm` container on a random loopback port,
+applies migrations with the real `migrate` verb, creates two owners with the real `owner create` verb (random password,
+passed on stdin), runs Playwright, and removes the container. It needs Docker. Run a single spec with
+`tests/E2E/run.sh specs/auth-login.spec.ts`.
+
 `@playwright/test` is pinned to the version that matches the preinstalled Chromium. localhost counts as a secure
 context, so service workers and IndexedDB behave as on HTTPS. Firefox is not installed in every environment; a missing
 browser is reported as not run, never as passed.
+
+## Owner accounts (operator CLI)
+
+There is no sign-up. The operator creates owners, and every owner is fully isolated from the others:
+
+```bash
+# Production / Compose: -T so the password can be piped; omit -T to be prompted twice without echo.
+printf '%s\n' "$PASSWORD" | docker compose run --rm -T app owner create alice
+printf '%s\n' "$PASSWORD" | docker compose run --rm -T app owner reset-password alice
+# Local: the same verbs through dotnet
+dotnet run --project src/CaptureHub.Host -- owner create alice
+```
+
+The password is read from standard input only, never from arguments or the environment, and is never printed or logged.
+Passwords need 14 to 1024 characters and must not contain the username. `reset-password` signs the owner out everywhere
+and clears any lockout; the running app's in-memory throttle (ADR-024) can keep answering 429 for up to 15 minutes.
+Exit codes: 0 done, 1 username taken or owner unknown, 2 usage or no password on stdin, 3 rejected username or password.
 
 ## HTTPS through Caddy (internal CA)
 
