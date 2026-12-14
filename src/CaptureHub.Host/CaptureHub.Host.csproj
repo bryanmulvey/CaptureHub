@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\CaptureHub.Infrastructure\CaptureHub.Infrastructure.csproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <!-- Built SPA assets are copied to wwwroot by the Docker build / dev script, not committed. -->
+    <UserSecretsId>capturehub-host-dev</UserSecretsId>
+  </PropertyGroup>
+</Project>

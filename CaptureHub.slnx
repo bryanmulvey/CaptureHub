@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CaptureHub.Application/CaptureHub.Application.csproj" />
+    <Project Path="src/CaptureHub.Domain/CaptureHub.Domain.csproj" />
+    <Project Path="src/CaptureHub.Host/CaptureHub.Host.csproj" />
+    <Project Path="src/CaptureHub.Infrastructure/CaptureHub.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CaptureHub.Tests.Contract/CaptureHub.Tests.Contract.csproj" />
+    <Project Path="tests/CaptureHub.Tests.Integration/CaptureHub.Tests.Integration.csproj" />
+    <Project Path="tests/CaptureHub.Tests.Unit/CaptureHub.Tests.Unit.csproj" />
+  </Folder>
+</Solution>

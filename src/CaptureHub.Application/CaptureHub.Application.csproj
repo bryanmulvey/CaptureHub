@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\CaptureHub.Domain\CaptureHub.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- ADR-017: Application may use EF Core abstractions (DbSet/IQueryable) but never a database provider. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+</Project>
