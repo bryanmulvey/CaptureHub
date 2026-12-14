@@ -12,7 +12,7 @@ Evidence: `tests/E2E/specs/storage-durability.spec.ts` (4 tests) and `src/web/sr
 |---|---|
 | Does a 25 MiB blob (the per-file cap) round trip exactly through Dexie? | Yes, SHA-256 identical, also after a page reload |
 | Does it survive closing the browser and starting it again? | Yes, with a persistent profile directory |
-| Can the service worker write a draft that the page reads back with Dexie? | Yes (blob text identical), same `capturehub` database |
+| Can the service worker write a draft that the page then reads? | Yes: the page read it with the raw IndexedDB API and the text blob was identical (spike 3 test), same `capturehub` database. Reading it with Dexie in the page was not separately tested |
 | Is `navigator.storage.persist()` granted? | **No** in headless Chromium on localhost (`persisted` false, `persist()` false). Quota reported 10240 MiB |
 | What happens when a write exceeds the quota? | The whole transaction aborts: nothing partial is stored, earlier committed entries are untouched |
 
