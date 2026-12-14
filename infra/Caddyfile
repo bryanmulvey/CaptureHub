@@ -1,0 +1,35 @@
+# Reverse proxy for Capture Hub (spec 09). Only this service publishes ports; the app and database stay on the private network.
+#
+# PUBLIC_HOST is the host name in PUBLIC_ORIGIN. `tls internal` uses Caddy's own local CA, for LAN or VPN use: the owner
+# exports the root certificate and chooses whether to trust it on each device. skip_install_trust stops Caddy from trying
+# to install that CA anywhere itself (spec 09: never install a CA without explicit owner action).
+# For a public name under the owner's control, delete the `tls internal` line to use automatic ACME certificates instead.
+{
+	admin off
+	skip_install_trust
+	servers {
+		# A request whose Host header differs from the TLS server name it arrived on is refused with 421.
+		strict_sni_host on
+	}
+}
+
+{$PUBLIC_HOST} {
+	tls internal
+
+	header {
+		-Server
+	}
+
+	reverse_proxy app:8080 {
+		# Stream responses immediately so MCP and server-sent events are not buffered.
+		flush_interval -1
+	}
+}
+
+# Plain HTTP for any other Host name (the configured host is redirected to HTTPS automatically): refuse, reveal nothing.
+:80 {
+	header {
+		-Server
+	}
+	respond 421
+}

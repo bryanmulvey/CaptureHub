@@ -31,6 +31,29 @@ scripts/dev-secrets.sh && scripts/build-image.sh && docker compose -f infra/comp
 
 The dev stack listens on `http://localhost:5080` (loopback only) with a throwaway database; its secrets live in `infra/secrets/dev` (git-ignored).
 
+## Browser tests (Playwright)
+
+They run against the real host serving the production web build, so build both first:
+
+```bash
+dotnet build src/CaptureHub.Host
+(cd src/web && npm ci && npm run build)      # writes src/CaptureHub.Host/wwwroot, including sw.js
+cd tests/E2E && npm ci && npm run e2e         # Chromium; the host starts itself on http://localhost:5081
+```
+
+`@playwright/test` is pinned to the version that matches the preinstalled Chromium. localhost counts as a secure
+context, so service workers and IndexedDB behave as on HTTPS. Firefox is not installed in every environment; a missing
+browser is reported as not run, never as passed.
+
+## HTTPS through Caddy (internal CA)
+
+```bash
+scripts/proxy-check.sh     # builds the stack with infra/compose.proxy.yaml, exports the local CA, runs 19 checks
+```
+
+The check never installs the CA anywhere. To use the stack from a browser, the owner exports the root certificate with
+`docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` and chooses where to trust it.
+
 ## Building behind a TLS-intercepting proxy
 
 Build containers do not trust a proxy CA. Put the CA at `<dir>/ca-bundle.crt` and run

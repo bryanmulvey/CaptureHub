@@ -15,7 +15,7 @@ subscription it generates the **superseded draft coding**: `Content-Encoding: ae
 `Crypto-Key` headers, and `Authorization: WebPush <jwt>`. Current push services expect RFC 8291 `aes128gcm` and
 RFC 8292 `Authorization: vapid t=<jwt>, k=<key>`; Apple's push service accepts only the standard form. Rather than
 depend on a library that targets the old drafts, Capture Hub implements the two RFCs on the base class library
-(AES-GCM, HKDF, ECDH P-256, ECDSA P-256), about 150 lines, with no third-party crypto dependency. The package was
+(AES-GCM, HKDF, ECDH P-256, ECDSA P-256), about 250 lines including the request builder, with no third-party crypto dependency. The package was
 not added to the build.
 
 ## How correctness is established (not just self-consistency)
