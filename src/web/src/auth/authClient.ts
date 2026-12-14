@@ -46,7 +46,7 @@ function retryAfter(response: Response): number | null {
 }
 
 /**
- * Talks to /auth/*. Sessions travel in an HttpOnly cookie the page cannot read, and the anti-CSRF token is kept in
+ * Talks to /api/v1/auth/*. Sessions travel in an HttpOnly cookie the page cannot read, and the anti-CSRF token is kept in
  * memory only: nothing here is written to localStorage, sessionStorage or IndexedDB (spec 07/08).
  */
 export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(...args)): AuthClient {
@@ -62,7 +62,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
   }
 
   async function fetchAnonymousToken(): Promise<string> {
-    const response = await send('/auth/csrf', 'GET');
+    const response = await send('/api/v1/auth/csrf', 'GET');
     if (!response.ok) throw new Error('csrf');
     const body = (await response.json()) as Schemas['Csrf'];
     return body.csrfToken;
@@ -100,7 +100,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
     const attempt = () => send(path, 'POST', body === undefined ? { token: csrfToken } : { body: JSON.stringify(body), token: csrfToken });
     const first = await attempt();
     if (first.status !== 403) return first;
-    const refreshed = await send('/auth/session', 'GET');
+    const refreshed = await send('/api/v1/auth/session', 'GET');
     if (!refreshed.ok) return first;
     csrfToken = ((await refreshed.json()) as Session).csrfToken;
     return attempt();
@@ -109,7 +109,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
   return {
     getSession: () =>
       guard(async () => {
-        const response = await send('/auth/session', 'GET');
+        const response = await send('/api/v1/auth/session', 'GET');
         if (response.status === 401) {
           csrfToken = null;
           return ok(null);
@@ -123,7 +123,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
     login: (username, password) =>
       guard(async () => {
         const post = async (token: string) =>
-          send('/auth/login', 'POST', { body: JSON.stringify({ username, password }), token });
+          send('/api/v1/auth/login', 'POST', { body: JSON.stringify({ username, password }), token });
         let response = await post(await fetchAnonymousToken());
         if (response.status === 403) response = await post(await fetchAnonymousToken()); // stale token: once more
         if (response.ok) {
@@ -136,7 +136,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
 
     logout: () =>
       guard(async () => {
-        const response = await signedInWrite('/auth/logout', undefined);
+        const response = await signedInWrite('/api/v1/auth/logout', undefined);
         csrfToken = null;
         // 401 means the session had already ended: the goal (signed out) is met either way.
         if (response.status === 204 || response.status === 401) return ok(null);
@@ -145,7 +145,7 @@ export function createAuthClient(fetchImpl: typeof fetch = (...args) => fetch(..
 
     changePassword: (currentPassword, newPassword) =>
       guard(async () => {
-        const response = await signedInWrite('/auth/password', { currentPassword, newPassword });
+        const response = await signedInWrite('/api/v1/auth/password', { currentPassword, newPassword });
         if (response.status === 204) {
           csrfToken = null; // every session was revoked, this one included
           return ok(null);

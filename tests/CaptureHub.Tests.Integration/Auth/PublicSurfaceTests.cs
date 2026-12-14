@@ -17,8 +17,8 @@ public sealed class PublicSurfaceTests(PostgresFixture postgres)
         "/health/live",
         "/health/ready",
         "/share-target",
-        "/auth/csrf",
-        "/auth/login",
+        "/api/v1/auth/csrf",
+        "/api/v1/auth/login",
         "{*path:nonfile}", // SPA shell and JSON 404 for unknown paths
     ];
 
@@ -51,9 +51,9 @@ public sealed class PublicSurfaceTests(PostgresFixture postgres)
         await harness.CreateOwnerAsync("alice");
         using var browser = harness.NewBrowser();
 
-        using var csrf = await browser.GetAsync("/auth/csrf");
+        using var csrf = await browser.GetAsync("/api/v1/auth/csrf");
         var (login, _) = await browser.LoginAsync("alice", StrongPassword);
-        using var session = await browser.GetAsync("/auth/session");
+        using var session = await browser.GetAsync("/api/v1/auth/session");
 
         foreach (var response in new[] { csrf, login, session })
         {

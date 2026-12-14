@@ -38,14 +38,14 @@ describe('auth client', () => {
 
     const result = await client.login('alice', 'a long enough passphrase');
     expect(result).toEqual({ ok: true, value: session });
-    expect(calls[0]?.url).toBe('/auth/csrf');
-    expect(calls[1]?.url).toBe('/auth/login');
+    expect(calls[0]?.url).toBe('/api/v1/auth/csrf');
+    expect(calls[1]?.url).toBe('/api/v1/auth/login');
     expect(headerOf(calls[1], 'X-CSRF-Token')).toBe('anon-token');
     expect(JSON.parse(bodyOf(calls[1]))).toEqual({ username: 'alice', password: 'a long enough passphrase' });
     expect(calls[1]?.init.credentials).toBe('same-origin');
 
     expect((await client.logout()).ok).toBe(true);
-    expect(calls[2]?.url).toBe('/auth/logout');
+    expect(calls[2]?.url).toBe('/api/v1/auth/logout');
     expect(headerOf(calls[2], 'X-CSRF-Token')).toBe('signed-in-token'); // the token from the login response
   });
 

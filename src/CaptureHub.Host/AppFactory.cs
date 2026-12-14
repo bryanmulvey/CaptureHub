@@ -1,3 +1,5 @@
+using CaptureHub.Application.Api;
+using CaptureHub.Host.Api;
 using CaptureHub.Host.Auth;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Health;
@@ -23,6 +25,8 @@ public static class AppFactory
         builder.Services.AddSingleton(settings);
         builder.Services.AddInfrastructure(settings.ResolveConnectionString(), dataRoot);
         builder.Services.AddOwnerWebAuth(settings);
+        builder.Services.AddSingleton<IEndpointModule, AuthEndpointModule>();
+        builder.Services.AddSingleton<MountedRoutes>();
 
         // Strict request JSON (contract: unknown fields and wrong types are 400) and bad-request exceptions surface as
         // Problem Details through the exception handler instead of an empty 400.
@@ -78,26 +82,19 @@ public static class AppFactory
             {
                 // Client error (malformed JSON, unknown field, oversized body): never a 500, never echoing the input.
                 var status = bad.StatusCode is >= 400 and < 500 ? bad.StatusCode : StatusCodes.Status400BadRequest;
-                var (code, title) = status switch
-                {
-                    StatusCodes.Status413PayloadTooLarge => ("payload_too_large", "Request body too large"),
-                    StatusCodes.Status415UnsupportedMediaType => ("unsupported_media_type", "Unsupported media type"),
-                    _ => ("invalid_request", "Malformed request"),
-                };
-                await Problems.Create(context, status, code, title).ExecuteAsync(context);
+                await Problems.Create(context, status).ExecuteAsync(context);
                 return;
             }
 
             // Type and stack only: exception messages can carry user content or connection details.
             logger.LogError("Unhandled {ExceptionType} {StackTrace}", feature?.Error.GetType().FullName, feature?.Error.StackTrace);
-            await Problems.Create(context, StatusCodes.Status500InternalServerError, "internal_error", "Unexpected error").ExecuteAsync(context);
+            await Problems.Create(context, ProblemCodes.InternalError).ExecuteAsync(context);
         }));
         // Responses that carry only a status (Kestrel's 413, a routing 405) still get a Problem Details body.
         app.UseStatusCodePages(async context =>
         {
             var http = context.HttpContext;
-            var (code, title) = Problems.ForStatus(http.Response.StatusCode);
-            await Problems.Create(http, http.Response.StatusCode, code, title).ExecuteAsync(http);
+            await Problems.Create(http, http.Response.StatusCode).ExecuteAsync(http);
         });
         app.UseMiddleware<HostGuardMiddleware>();
         app.UseMiddleware<SecurityHeadersMiddleware>();
@@ -108,10 +105,11 @@ public static class AppFactory
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseMiddleware<OperationAccessMiddleware>();
         app.UseMiddleware<CsrfMiddleware>();
 
         app.MapHealthEndpoints();
-        app.MapAuthEndpoints();
+        app.MapEndpointModules();
         MapShareTargetFallback(app);
         MapSpaFallback(app);
         return app;
@@ -143,10 +141,19 @@ public static class AppFactory
         {
             var path = context.Request.Path;
             var reserved = ServerRoutes.IsServerRoute(path);
+            if (reserved && context.RequestServices.GetRequiredService<MountedRoutes>().AllowedMethods(path) is { Count: > 0 } allowed
+                && !allowed.Contains(context.Request.Method, StringComparer.OrdinalIgnoreCase))
+            {
+                // A real route, but not for this verb.
+                context.Response.Headers.Allow = string.Join(", ", allowed);
+                await Problems.Create(context, ProblemCodes.MethodNotAllowed).ExecuteAsync(context);
+                return;
+            }
+
             var index = app.Environment.WebRootFileProvider.GetFileInfo("index.html");
             if (reserved || !index.Exists || !HttpMethods.IsGet(context.Request.Method))
             {
-                await Problems.Create(context, StatusCodes.Status404NotFound, "not_found", "Not found").ExecuteAsync(context);
+                await Problems.Create(context, ProblemCodes.NotFound).ExecuteAsync(context);
                 return;
             }
 

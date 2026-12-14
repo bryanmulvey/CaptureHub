@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using CaptureHub.Application.Api;
 using CaptureHub.Application.Auth;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Http;
@@ -16,7 +17,14 @@ public static class AuthSetup
     public static IServiceCollection AddOwnerWebAuth(this IServiceCollection services, AppSettings settings)
     {
         var httpsOrigin = settings.PublicOrigin.Scheme == Uri.UriSchemeHttps;
-        services.AddAuthentication(AuthConstants.CookieScheme)
+        services.AddAuthentication(AuthConstants.AuthScheme)
+            .AddPolicyScheme(AuthConstants.AuthScheme, "Session cookie or personal access token", options =>
+            {
+                // Any Authorization header means a token request: no fallback to a cookie when the token is bad.
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.ContainsKey(Microsoft.Net.Http.Headers.HeaderNames.Authorization) ? AuthConstants.PatScheme : AuthConstants.CookieScheme;
+            })
+            .AddScheme<AuthenticationSchemeOptions, PatAuthenticationHandler>(AuthConstants.PatScheme, displayName: null, configureOptions: null)
             .AddCookie(AuthConstants.CookieScheme, (CookieAuthenticationOptions options) =>
             {
                 options.Cookie.Name = AuthConstants.SessionCookieName;
@@ -28,14 +36,14 @@ public static class AuthSetup
                 // The server-side session row is authoritative for both deadlines; the cookie only needs to be no longer.
                 options.ExpireTimeSpan = TimeSpan.FromDays(7);
                 options.SlidingExpiration = false;
-                options.Events.OnRedirectToLogin = context => WriteProblem(context.HttpContext, StatusCodes.Status401Unauthorized, "unauthenticated", "Authentication required");
-                options.Events.OnRedirectToAccessDenied = context => WriteProblem(context.HttpContext, StatusCodes.Status403Forbidden, "forbidden", "Access denied");
+                options.Events.OnRedirectToLogin = context => WriteProblem(context.HttpContext, ProblemCodes.Unauthenticated);
+                options.Events.OnRedirectToAccessDenied = context => WriteProblem(context.HttpContext, ProblemCodes.Forbidden);
                 options.Events.OnValidatePrincipal = ValidateSessionAsync;
             });
 
         // Deny by default: an endpoint with no authorization metadata still requires a signed-in owner.
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder(AuthConstants.CookieScheme).RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         services.AddAntiforgery(options =>
         {
@@ -59,7 +67,7 @@ public static class AuthSetup
                     context.HttpContext.Response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 }
 
-                await Problems.Create(context.HttpContext, StatusCodes.Status429TooManyRequests, "too_many_attempts", "Too many requests").ExecuteAsync(context.HttpContext);
+                await Problems.Create(context.HttpContext, ProblemCodes.TooManyAttempts with { Title = "Too many requests" }).ExecuteAsync(context.HttpContext);
             };
             options.AddPolicy(AuthConstants.LoginRateLimitPolicy, context =>
             {
@@ -100,6 +108,6 @@ public static class AuthSetup
         await context.HttpContext.SignOutAsync(AuthConstants.CookieScheme);
     }
 
-    private static Task WriteProblem(HttpContext context, int status, string code, string title) =>
-        Problems.Create(context, status, code, title).ExecuteAsync(context);
+    private static Task WriteProblem(HttpContext context, ProblemCode problem) =>
+        Problems.Create(context, problem).ExecuteAsync(context);
 }

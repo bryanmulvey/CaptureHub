@@ -26,22 +26,22 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         var laptopCookie = CookieValue(SetCookie(laptopLogin, "__Host-capturehub")!);
         var phoneCookie = CookieValue(SetCookie(phoneLogin, "__Host-capturehub")!);
         Assert.NotNull(laptopSession);
-        Assert.Equal(HttpStatusCode.OK, (await phone.GetAsync("/auth/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.GetAsync("/api/v1/auth/session")).StatusCode);
 
         // The laptop changes the password.
         using var change = await laptop.PostAsync(
-            "/auth/password",
+            "/api/v1/auth/password",
             new { currentPassword = StrongPassword, newPassword = NewPassword },
             laptopSession.CsrfToken);
         Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
 
         // Both old sessions are dead: through the browsers and through replayed cookies.
-        await Sec001ATests.AssertUnauthenticatedAsync(await laptop.GetAsync("/auth/session"));
-        await Sec001ATests.AssertUnauthenticatedAsync(await phone.GetAsync("/auth/session"));
+        await Sec001ATests.AssertUnauthenticatedAsync(await laptop.GetAsync("/api/v1/auth/session"));
+        await Sec001ATests.AssertUnauthenticatedAsync(await phone.GetAsync("/api/v1/auth/session"));
         foreach (var cookie in new[] { laptopCookie, phoneCookie })
         {
             using var replay = harness.ReplayCookie("__Host-capturehub", cookie);
-            await Sec001ATests.AssertUnauthenticatedAsync(await replay.GetAsync("/auth/session"));
+            await Sec001ATests.AssertUnauthenticatedAsync(await replay.GetAsync("/api/v1/auth/session"));
         }
 
         await using (var db = harness.Db())
@@ -56,7 +56,7 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         var (newLogin, newSession) = await fresh.LoginAsync("alice", NewPassword);
         Assert.Equal(HttpStatusCode.OK, newLogin.StatusCode);
         Assert.NotNull(newSession);
-        Assert.Equal(HttpStatusCode.OK, (await fresh.GetAsync("/auth/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await fresh.GetAsync("/api/v1/auth/session")).StatusCode);
     }
 
     [Fact]
@@ -70,11 +70,11 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         var (_, aliceSession) = await alice.LoginAsync("alice", StrongPassword);
         await bob.LoginAsync("bob", StrongPassword);
 
-        using var change = await alice.PostAsync("/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, aliceSession!.CsrfToken);
+        using var change = await alice.PostAsync("/api/v1/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, aliceSession!.CsrfToken);
         Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
 
-        Assert.Equal(HttpStatusCode.OK, (await bob.GetAsync("/auth/session")).StatusCode);
-        using var bobCurrent = await bob.GetAsync("/auth/session");
+        Assert.Equal(HttpStatusCode.OK, (await bob.GetAsync("/api/v1/auth/session")).StatusCode);
+        using var bobCurrent = await bob.GetAsync("/api/v1/auth/session");
         Assert.Contains("bob", await bobCurrent.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
@@ -86,10 +86,10 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var (_, session) = await browser.LoginAsync("alice", StrongPassword);
 
-        using var response = await browser.PostAsync("/auth/password", new { currentPassword = "not my current password", newPassword = NewPassword }, session!.CsrfToken);
+        using var response = await browser.PostAsync("/api/v1/auth/password", new { currentPassword = "not my current password", newPassword = NewPassword }, session!.CsrfToken);
 
         await AssertProblemAsync(response, HttpStatusCode.UnprocessableEntity, "invalid_current_password");
-        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/auth/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/v1/auth/session")).StatusCode);
         using var other = harness.NewBrowser();
         Assert.Equal(HttpStatusCode.OK, (await other.LoginAsync("alice", StrongPassword)).Response.StatusCode);
     }
@@ -104,12 +104,12 @@ public sealed class Sec001CTests(PostgresFixture postgres)
 
         for (var guess = 1; guess <= 5; guess++)
         {
-            using var wrong = await stolenSession.PostAsync("/auth/password", new { currentPassword = "guess number " + guess, newPassword = NewPassword }, session!.CsrfToken);
+            using var wrong = await stolenSession.PostAsync("/api/v1/auth/password", new { currentPassword = "guess number " + guess, newPassword = NewPassword }, session!.CsrfToken);
             await AssertProblemAsync(wrong, HttpStatusCode.UnprocessableEntity, "invalid_current_password");
         }
 
         // Even the right current password is refused while throttled.
-        using var locked = await stolenSession.PostAsync("/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, session!.CsrfToken);
+        using var locked = await stolenSession.PostAsync("/api/v1/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, session!.CsrfToken);
         await AssertProblemAsync(locked, HttpStatusCode.TooManyRequests, "too_many_attempts");
         Assert.True(locked.Headers.Contains("Retry-After"));
     }
@@ -125,10 +125,10 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var (_, session) = await browser.LoginAsync("alice", StrongPassword);
 
-        using var response = await browser.PostAsync("/auth/password", new { currentPassword = StrongPassword, newPassword = candidate }, session!.CsrfToken);
+        using var response = await browser.PostAsync("/api/v1/auth/password", new { currentPassword = StrongPassword, newPassword = candidate }, session!.CsrfToken);
 
         await AssertProblemAsync(response, status, code);
-        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/auth/session")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/api/v1/auth/session")).StatusCode);
     }
 
     [Fact]
@@ -140,13 +140,13 @@ public sealed class Sec001CTests(PostgresFixture postgres)
         using var anonymous = harness.NewBrowser();
         var anonymousToken = await anonymous.GetCsrfAsync();
 
-        using var unauthenticated = await anonymous.PostAsync("/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, anonymousToken);
+        using var unauthenticated = await anonymous.PostAsync("/api/v1/auth/password", new { currentPassword = StrongPassword, newPassword = NewPassword }, anonymousToken);
         await Sec001ATests.AssertUnauthenticatedAsync(unauthenticated);
 
         using var alice = harness.NewBrowser();
         var (_, session) = await alice.LoginAsync("alice", StrongPassword);
         using var targetingBob = await alice.PostRawAsync(
-            "/auth/password",
+            "/api/v1/auth/password",
             $$"""{"ownerId":"{{Guid.NewGuid()}}","currentPassword":"{{StrongPassword}}","newPassword":"{{NewPassword}}"}""",
             session!.CsrfToken);
         await AssertProblemAsync(targetingBob, HttpStatusCode.BadRequest, "invalid_request");
@@ -172,7 +172,7 @@ public sealed class Sec001CTests(PostgresFixture postgres)
 
         Assert.True(exit == 0, error);
         Assert.DoesNotContain(NewPassword, output + error, StringComparison.Ordinal);
-        await Sec001ATests.AssertUnauthenticatedAsync(await signedIn.GetAsync("/auth/session"));
+        await Sec001ATests.AssertUnauthenticatedAsync(await signedIn.GetAsync("/api/v1/auth/session"));
         await using (var db = harness.Db())
         {
             var user = await db.Users.AsNoTracking().SingleAsync(u => u.Id == ownerId);

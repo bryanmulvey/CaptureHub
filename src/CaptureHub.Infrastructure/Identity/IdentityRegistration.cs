@@ -1,6 +1,9 @@
+using CaptureHub.Application.Api;
 using CaptureHub.Application.Auditing;
 using CaptureHub.Application.Auth;
+using CaptureHub.Application.Security;
 using CaptureHub.Infrastructure.Persistence;
+using CaptureHub.Infrastructure.Security;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,6 +20,8 @@ public static class IdentityRegistration
     public static IServiceCollection AddOwnerIdentity(this IServiceCollection services)
     {
         services.AddOptions<AuthOptions>();
+        services.TryAddScoped<OwnerContext>();
+        services.TryAddScoped<IOwnerContext>(sp => sp.GetRequiredService<OwnerContext>());
 
         services.AddIdentityCore<OwnerUser>(options =>
             {
@@ -51,7 +56,11 @@ public static class IdentityRegistration
             return new LoginThrottle(sp.GetRequiredService<IClock>(), auth.MaxFailedAttempts, Duration.FromTimeSpan(auth.LockoutDuration));
         });
         services.TryAddSingleton<DummyPasswordHash>();
-        services.TryAddSingleton<IAuditLog, LoggerAuditLog>();
+        services.TryAddScoped<ICorrelationContext>(sp => sp.GetRequiredService<CorrelationContext>());
+        services.TryAddScoped<CorrelationContext>();
+        services.TryAddScoped<IAuditLog, DbAuditLog>();
+        services.TryAddScoped<IApiTokenValidator, ApiTokenValidator>();
+        services.TryAddScoped<IIdempotencyStore, IdempotencyStore>();
         services.TryAddScoped<AuthService>();
         services.TryAddScoped<IAuthService>(sp => sp.GetRequiredService<AuthService>());
         services.TryAddScoped<IOwnerProvisioning, OwnerProvisioning>();

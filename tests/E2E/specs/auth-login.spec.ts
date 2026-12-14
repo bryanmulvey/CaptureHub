@@ -56,7 +56,7 @@ test('keyboard-only sign in sets an HttpOnly Secure SameSite=Lax cookie, survive
   await expect(page.getByRole('heading', { name: 'Sign in to Capture Hub' })).toBeVisible();
   await page.goto('/');
   await expect(page).toHaveURL(/\/login$/);
-  expect((await request.get('/auth/session')).status()).toBe(401); // a fresh API context has no session either
+  expect((await request.get('/api/v1/auth/session')).status()).toBe(401); // a fresh API context has no session either
   const afterLogout = (await page.context().cookies()).find((c) => c.name === '__Host-capturehub');
   expect(afterLogout).toBeUndefined();
 });
@@ -86,10 +86,10 @@ test('changing the password signs out, rejects the old password and accepts the 
 });
 
 test('a login body over the 1 MiB limit is a JSON 413 from the real server, and a forged cross-origin login is refused', async ({ request }) => {
-  const csrf = (await (await request.get('/auth/csrf')).json()) as { csrfToken: string };
+  const csrf = (await (await request.get('/api/v1/auth/csrf')).json()) as { csrfToken: string };
   const origin = `http://localhost:${process.env['E2E_PORT'] ?? '5081'}`;
 
-  const oversized = await request.post('/auth/login', {
+  const oversized = await request.post('/api/v1/auth/login', {
     headers: { 'X-CSRF-Token': csrf.csrfToken, Origin: origin, 'Content-Type': 'application/json' },
     data: JSON.stringify({ username: owner, password: 'a'.repeat(2 * 1024 * 1024) }),
   });
@@ -97,7 +97,7 @@ test('a login body over the 1 MiB limit is a JSON 413 from the real server, and 
   expect(oversized.headers()['content-type']).toContain('application/problem+json');
   expect(((await oversized.json()) as { code: string }).code).toBe('payload_too_large');
 
-  const forged = await request.post('/auth/login', {
+  const forged = await request.post('/api/v1/auth/login', {
     headers: { 'X-CSRF-Token': csrf.csrfToken, Origin: 'https://evil.example', 'Content-Type': 'application/json' },
     data: JSON.stringify({ username: owner, password }),
   });

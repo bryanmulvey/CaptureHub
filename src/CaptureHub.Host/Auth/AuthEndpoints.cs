@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Security.Claims;
+using CaptureHub.Application.Api;
 using CaptureHub.Application.Auth;
+using CaptureHub.Host.Api;
 using CaptureHub.Host.Http;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -26,24 +28,25 @@ public sealed record PasswordChangeRequest
     public required string NewPassword { get; init; }
 }
 
-public static class AuthEndpoints
+/// <summary>The auth operations (contract tag <c>auth</c>), mounted by operation ID under the contract's base path.</summary>
+public sealed class AuthEndpointModule : IEndpointModule
 {
-    public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
+    public void Map(IEndpointRouteBuilder endpoints)
     {
-        var group = app.MapGroup("/auth");
-
-        group.MapGet("/csrf", GetCsrf).WithName("getCsrf").AllowAnonymous();
-        group.MapPost("/login", Login).WithName("login").AllowAnonymous().RequireCsrf().RequireRateLimiting(AuthConstants.LoginRateLimitPolicy);
-        group.MapGet("/session", GetSession).WithName("getSession");
-        group.MapPost("/logout", Logout).WithName("logout").RequireCsrf();
-        group.MapPost("/password", ChangePassword).WithName("changePassword").RequireCsrf();
-        return app;
+        endpoints.MapOperation("getCsrf", AuthEndpoints.GetCsrf);
+        endpoints.MapOperation("login", AuthEndpoints.Login).RequireRateLimiting(AuthConstants.LoginRateLimitPolicy);
+        endpoints.MapOperation("getSession", AuthEndpoints.GetSession);
+        endpoints.MapOperation("logout", AuthEndpoints.Logout);
+        endpoints.MapOperation("changePassword", AuthEndpoints.ChangePassword);
     }
+}
 
-    private static IResult GetCsrf(HttpContext context, IAntiforgery antiforgery) =>
+internal static class AuthEndpoints
+{
+    internal static IResult GetCsrf(HttpContext context, IAntiforgery antiforgery) =>
         Results.Json(new CsrfResponse(NewToken(context, antiforgery)));
 
-    private static async Task<IResult> Login(LoginRequest request, HttpContext context, IAuthService auth, IAntiforgery antiforgery)
+    internal static async Task<IResult> Login(LoginRequest request, HttpContext context, IAuthService auth, IAntiforgery antiforgery)
     {
         var errors = new Dictionary<string, string[]>();
         if (request.Username.Length is 0 or > UsernameRules.LoginMaxLength)
@@ -58,7 +61,7 @@ public static class AuthEndpoints
 
         if (errors.Count > 0)
         {
-            return Problems.Create(context, StatusCodes.Status422UnprocessableEntity, "validation_failed", "Request validation failed", errors: errors);
+            return Problems.Create(context, ProblemCodes.ValidationFailed, errors: errors);
         }
 
         var previousSession = SessionIdOf(context.User);
@@ -82,23 +85,23 @@ public static class AuthEndpoints
 
             default:
                 // One message for unknown user and wrong password alike.
-                return Problems.Create(context, StatusCodes.Status401Unauthorized, "invalid_credentials", "Invalid username or password");
+                return Problems.Create(context, ProblemCodes.InvalidCredentials);
         }
     }
 
-    private static IResult GetSession(HttpContext context, IAntiforgery antiforgery)
+    internal static IResult GetSession(HttpContext context, IAntiforgery antiforgery)
     {
         var owner = OwnerIdOf(context.User);
         var name = context.User.FindFirstValue(ClaimTypes.Name);
         if (owner is null || name is null)
         {
-            return Problems.Create(context, StatusCodes.Status401Unauthorized, "unauthenticated", "Authentication required");
+            return Problems.Create(context, ProblemCodes.Unauthenticated);
         }
 
         return Results.Json(new SessionResponse(owner.Value, name, NewToken(context, antiforgery)));
     }
 
-    private static async Task<IResult> Logout(HttpContext context, IAuthService auth)
+    internal static async Task<IResult> Logout(HttpContext context, IAuthService auth)
     {
         if (SessionIdOf(context.User) is { } session)
         {
@@ -109,12 +112,12 @@ public static class AuthEndpoints
         return Results.NoContent();
     }
 
-    private static async Task<IResult> ChangePassword(PasswordChangeRequest request, HttpContext context, IAuthService auth)
+    internal static async Task<IResult> ChangePassword(PasswordChangeRequest request, HttpContext context, IAuthService auth)
     {
         // The owner is always the signed-in owner; nothing in the body can name another.
         if (OwnerIdOf(context.User) is not { } ownerId)
         {
-            return Problems.Create(context, StatusCodes.Status401Unauthorized, "unauthenticated", "Authentication required");
+            return Problems.Create(context, ProblemCodes.Unauthenticated);
         }
 
         var errors = new Dictionary<string, string[]>();
@@ -130,7 +133,7 @@ public static class AuthEndpoints
 
         if (errors.Count > 0)
         {
-            return Problems.Create(context, StatusCodes.Status422UnprocessableEntity, "validation_failed", "Request validation failed", errors: errors);
+            return Problems.Create(context, ProblemCodes.ValidationFailed, errors: errors);
         }
 
         var result = await auth.ChangePasswordAsync(ownerId, request.CurrentPassword, request.NewPassword, context.RequestAborted);
@@ -144,18 +147,14 @@ public static class AuthEndpoints
             case PasswordChangeStatus.InvalidCurrentPassword:
                 return Problems.Create(
                     context,
-                    StatusCodes.Status422UnprocessableEntity,
-                    "invalid_current_password",
-                    "The current password is incorrect",
+                    ProblemCodes.InvalidCurrentPassword,
                     errors: new Dictionary<string, string[]> { ["currentPassword"] = ["The current password is incorrect."] });
 
             case PasswordChangeStatus.PolicyViolation:
                 var messages = (result.Violations ?? []).Select(PasswordPolicy.Describe).DefaultIfEmpty("The password is not acceptable.").ToArray();
                 return Problems.Create(
                     context,
-                    StatusCodes.Status422UnprocessableEntity,
-                    "password_policy",
-                    "The new password is not acceptable",
+                    ProblemCodes.PasswordPolicy,
                     errors: new Dictionary<string, string[]> { ["newPassword"] = messages });
 
             default:
@@ -167,7 +166,7 @@ public static class AuthEndpoints
     {
         var seconds = (int)Math.Max(1, Math.Ceiling((retryAfter ?? TimeSpan.FromMinutes(1)).TotalSeconds));
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
-        return Problems.Create(context, StatusCodes.Status429TooManyRequests, "too_many_attempts", "Too many attempts. Try again later.");
+        return Problems.Create(context, ProblemCodes.TooManyAttempts);
     }
 
     private static string NewToken(HttpContext context, IAntiforgery antiforgery) =>

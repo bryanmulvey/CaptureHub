@@ -83,7 +83,12 @@ public sealed class ProblemStatusTests
     [InlineData(415, "unsupported_media_type")]
     [InlineData(429, "too_many_attempts")]
     [InlineData(500, "internal_error")]
-    [InlineData(503, "internal_error")]
+    [InlineData(503, "service_unavailable")]
+    [InlineData(409, "conflict")]
+    [InlineData(412, "precondition_failed")]
+    [InlineData(422, "validation_failed")]
+    [InlineData(428, "precondition_required")]
+    [InlineData(507, "quota_exceeded")]
     [InlineData(418, "request_failed")]
     public void A_bare_status_maps_to_a_stable_machine_code(int status, string code) =>
         Assert.Equal(code, CaptureHub.Host.Http.Problems.ForStatus(status).Code);

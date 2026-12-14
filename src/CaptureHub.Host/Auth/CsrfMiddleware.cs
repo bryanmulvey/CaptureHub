@@ -1,3 +1,4 @@
+using CaptureHub.Application.Api;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Http;
 using Microsoft.AspNetCore.Antiforgery;
@@ -27,7 +28,11 @@ public sealed class CsrfMiddleware(RequestDelegate next, IAntiforgery antiforger
 {
     public async Task InvokeAsync(HttpContext context)
     {
-        if (context.GetEndpoint()?.Metadata.GetMetadata<CsrfRequiredMetadata>() is null || IsSafeMethod(context.Request.Method))
+        // A bearer token is not an ambient credential a browser attaches on its own, so it is not subject to CSRF; the
+        // operation access rules decide whether a token may call the operation at all.
+        if (context.GetEndpoint()?.Metadata.GetMetadata<CsrfRequiredMetadata>() is null
+            || IsSafeMethod(context.Request.Method)
+            || (context.User.Identity?.IsAuthenticated == true && AuthConstants.CredentialOf(context.User) == CredentialKind.PersonalAccessToken))
         {
             await next(context);
             return;
@@ -35,14 +40,14 @@ public sealed class CsrfMiddleware(RequestDelegate next, IAntiforgery antiforger
 
         if (context.Request.Headers.TryGetValue(HeaderNames.Origin, out var origin) && !IsPublicOrigin(origin.ToString()))
         {
-            await Problems.Create(context, StatusCodes.Status403Forbidden, "origin_not_allowed", "Origin not allowed").ExecuteAsync(context);
+            await Problems.Create(context, ProblemCodes.OriginNotAllowed).ExecuteAsync(context);
             return;
         }
 
         // Form posts are never valid here and parsing them for a token would let an anonymous caller trigger form parsing.
         if (context.Request.HasFormContentType)
         {
-            await Problems.Create(context, StatusCodes.Status403Forbidden, "csrf_invalid", "CSRF check failed").ExecuteAsync(context);
+            await Problems.Create(context, ProblemCodes.CsrfInvalid).ExecuteAsync(context);
             return;
         }
 
@@ -52,7 +57,7 @@ public sealed class CsrfMiddleware(RequestDelegate next, IAntiforgery antiforger
         }
         catch (AntiforgeryValidationException)
         {
-            await Problems.Create(context, StatusCodes.Status403Forbidden, "csrf_invalid", "CSRF check failed").ExecuteAsync(context);
+            await Problems.Create(context, ProblemCodes.CsrfInvalid).ExecuteAsync(context);
             return;
         }
 

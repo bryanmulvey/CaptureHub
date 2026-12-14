@@ -20,7 +20,7 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
 
         // Bootstrap: the anti-CSRF cookie and token.
-        using var csrfResponse = await browser.GetAsync("/auth/csrf");
+        using var csrfResponse = await browser.GetAsync("/api/v1/auth/csrf");
         Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
         var csrfCookie = Assert.IsType<string>(SetCookie(csrfResponse, "__Host-capturehub-csrf"));
         AssertCookieFlags(csrfCookie, sameSite: "strict");
@@ -47,7 +47,7 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         }
 
         // The signed-in owner can read their session, and a fresh CSRF token comes with it.
-        using var current = await browser.GetAsync("/auth/session");
+        using var current = await browser.GetAsync("/api/v1/auth/session");
         Assert.Equal(HttpStatusCode.OK, current.StatusCode);
         using (var body = JsonDocument.Parse(await current.Content.ReadAsStringAsync()))
         {
@@ -57,14 +57,14 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         }
 
         // The token returned by login is bound to the new identity and authorizes a write.
-        using var logout = await browser.PostAsync("/auth/logout", null, session.CsrfToken);
+        using var logout = await browser.PostAsync("/api/v1/auth/logout", null, session.CsrfToken);
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
 
         // After logout: 401, from the browser and from a replay of the stolen cookie value.
-        using var after = await browser.GetAsync("/auth/session");
+        using var after = await browser.GetAsync("/api/v1/auth/session");
         await AssertUnauthenticatedAsync(after);
         using var replay = harness.ReplayCookie(SessionCookie, CookieValue(cookie));
-        using var replayed = await replay.GetAsync("/auth/session");
+        using var replayed = await replay.GetAsync("/api/v1/auth/session");
         await AssertUnauthenticatedAsync(replayed);
 
         await using var verify = harness.Db();
@@ -77,7 +77,7 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         await using var harness = await AuthHarness.StartAsync(postgres);
         using var browser = harness.NewBrowser();
 
-        using var response = await browser.GetAsync("/auth/session");
+        using var response = await browser.GetAsync("/api/v1/auth/session");
         await AssertUnauthenticatedAsync(response);
         Assert.Null(SetCookie(response, SessionCookie));
     }
@@ -96,10 +96,10 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         Assert.NotEqual(firstCookie, secondCookie);
 
         using var oldCookie = harness.ReplayCookie(SessionCookie, firstCookie);
-        using var stale = await oldCookie.GetAsync("/auth/session");
+        using var stale = await oldCookie.GetAsync("/api/v1/auth/session");
         await AssertUnauthenticatedAsync(stale);
         using var newCookie = harness.ReplayCookie(SessionCookie, secondCookie);
-        using var fresh = await newCookie.GetAsync("/auth/session");
+        using var fresh = await newCookie.GetAsync("/api/v1/auth/session");
         Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
     }
 
@@ -114,11 +114,11 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         {
             await idle.LoginAsync("alice", StrongPassword);
             harness.Clock.Advance(NodaTime.Duration.FromHours(11));
-            using var stillValid = await idle.GetAsync("/auth/session");
+            using var stillValid = await idle.GetAsync("/api/v1/auth/session");
             Assert.Equal(HttpStatusCode.OK, stillValid.StatusCode);
 
             harness.Clock.Advance(NodaTime.Duration.FromHours(12) + NodaTime.Duration.FromMinutes(1));
-            using var expired = await idle.GetAsync("/auth/session");
+            using var expired = await idle.GetAsync("/api/v1/auth/session");
             await AssertUnauthenticatedAsync(expired);
         }
 
@@ -128,13 +128,13 @@ public sealed class Sec001ATests(PostgresFixture postgres)
         for (var step = 1; step <= 15; step++)
         {
             harness.Clock.Advance(NodaTime.Duration.FromHours(11));
-            using var response = await active.GetAsync("/auth/session");
+            using var response = await active.GetAsync("/api/v1/auth/session");
             Assert.True(response.StatusCode == HttpStatusCode.OK, $"step {step} ({step * 11} hours in)");
         }
 
         // 176 hours (7.3 days) after login the absolute limit ends it, though the last request was only 11 hours ago.
         harness.Clock.Advance(NodaTime.Duration.FromHours(11));
-        using var afterAbsolute = await active.GetAsync("/auth/session");
+        using var afterAbsolute = await active.GetAsync("/api/v1/auth/session");
         await AssertUnauthenticatedAsync(afterAbsolute);
     }
 

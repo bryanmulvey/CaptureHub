@@ -50,6 +50,28 @@ passed on stdin), runs Playwright, and removes the container. It needs Docker. R
 context, so service workers and IndexedDB behave as on HTTPS. Firefox is not installed in every environment; a missing
 browser is reported as not run, never as passed.
 
+## Adding an API operation (T03 pipeline)
+
+Every REST operation is mounted by its contract operation ID, never by a hand-written route:
+
+1. Change `contracts/openapi.yaml` first, then run `python3 -I scripts/generate-operation-catalog.py` (CI runs it with
+   `--check`) and `cd src/web && npm run api:types`.
+2. Write the handler in a feature class implementing `IEndpointModule` and mount it with
+   `endpoints.MapOperation("<operationId>", handler)`. Route, verb, CSRF, anonymous/authenticated and scope rules come from
+   the generated catalog; scopes are enforced before the handler runs.
+3. In the handler, the owner is `IOwnerContext.OwnerId` (from the authenticated identity, never from a request).
+   Every query still carries `OwnerId == owner.OwnerId`; the context's query filter is only a backstop. Missing and foreign
+   objects are the same `404 not_found`.
+4. Writes that declare `If-Match` use `Preconditions.Check` (428 missing, 400 malformed, 412 stale). Operations that accept
+   `Idempotency-Key` look the key up after the owner-scoped lookup and before the precondition, and `Stage` the response in the
+   same `SaveChanges` as the change.
+5. Return errors with `Problems.Create(http, ProblemCodes.X)`. Add a code to `ProblemCodes` only with a test.
+6. Run `dotnet test tests/CaptureHub.Tests.Integration --filter OperationWalker`. The walker reads the live route table and
+   checks the new operation automatically. If it needs seed values for a path parameter it tells you which one to add to
+   `OwnerSeed.Ids` / `SeedData`. Replace the matching test-only probe in `Support/ProbeEndpoints.cs` with the real handler.
+
+Tokens (`ch_<prefix>_<secret>`) are minted by T14. Until then tests mint them with `AuthHarness.MintTokenAsync`.
+
 ## Owner accounts (operator CLI)
 
 There is no sign-up. The operator creates owners, and every owner is fully isolated from the others:

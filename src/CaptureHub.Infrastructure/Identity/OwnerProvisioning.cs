@@ -2,7 +2,9 @@ using CaptureHub.Application.Auditing;
 using CaptureHub.Application.Auth;
 using CaptureHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using CaptureHub.Domain.Preferences;
 using Microsoft.EntityFrameworkCore;
+using NodaTime;
 
 namespace CaptureHub.Infrastructure.Identity;
 
@@ -10,7 +12,8 @@ internal sealed class OwnerProvisioning(
     AppDbContext db,
     UserManager<OwnerUser> users,
     AuthService auth,
-    IAuditLog audit) : IOwnerProvisioning
+    IAuditLog audit,
+    IClock clock) : IOwnerProvisioning
 {
     public async Task<ProvisioningResult> CreateOwnerAsync(string username, string password, CancellationToken cancellationToken)
     {
@@ -28,6 +31,8 @@ internal sealed class OwnerProvisioning(
         var owner = new OwnerUser { Id = Guid.NewGuid(), UserName = username };
         try
         {
+            // The owner and their default preferences row are created together or not at all.
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             var result = await users.CreateAsync(owner, password);
             if (!result.Succeeded)
             {
@@ -35,6 +40,10 @@ internal sealed class OwnerProvisioning(
                     ? new ProvisioningResult(ProvisioningStatus.UsernameTaken)
                     : new ProvisioningResult(ProvisioningStatus.InvalidUsername);
             }
+
+            db.Preferences.Add(new UserPreferences { OwnerId = owner.Id, UpdatedAt = clock.GetCurrentInstant() });
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {

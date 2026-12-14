@@ -21,7 +21,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         await browser.GetCsrfAsync(); // the cookie exists; only the header is missing
 
-        using var response = await browser.PostAsync("/auth/login", new { username = "alice", password = StrongPassword }, csrf: null);
+        using var response = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password = StrongPassword }, csrf: null);
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "csrf_invalid");
         Assert.Null(SetCookie(response, "__Host-capturehub"));
@@ -40,7 +40,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         await browser.GetCsrfAsync();
 
-        using var response = await browser.PostAsync("/auth/login", new { username = "alice", password = StrongPassword }, token);
+        using var response = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password = StrongPassword }, token);
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "csrf_invalid");
     }
@@ -55,7 +55,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         var attackerToken = await attacker.GetCsrfAsync();
         await victim.GetCsrfAsync();
 
-        using var response = await victim.PostAsync("/auth/login", new { username = "alice", password = StrongPassword }, attackerToken);
+        using var response = await victim.PostAsync("/api/v1/auth/login", new { username = "alice", password = StrongPassword }, attackerToken);
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "csrf_invalid");
     }
@@ -72,7 +72,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var token = await browser.GetCsrfAsync();
 
-        using var response = await browser.PostAsync("/auth/login", new { username = "alice", password = StrongPassword }, token, origin);
+        using var response = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password = StrongPassword }, token, origin);
 
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "origin_not_allowed");
         Assert.Null(SetCookie(response, "__Host-capturehub"));
@@ -86,7 +86,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var token = await browser.GetCsrfAsync();
 
-        using var response = await browser.PostAsync("/auth/login", new { username = "alice", password = StrongPassword }, token, origin: null);
+        using var response = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password = StrongPassword }, token, origin: null);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); // non-browser clients (CLI, scripts) send no Origin
     }
@@ -99,12 +99,12 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         await browser.LoginAsync("alice", StrongPassword);
 
-        using var logout = await browser.PostAsync("/auth/logout", null, csrf: null);
-        using var password = await browser.PostAsync("/auth/password", new { currentPassword = StrongPassword, newPassword = "another long passphrase" }, csrf: null);
+        using var logout = await browser.PostAsync("/api/v1/auth/logout", null, csrf: null);
+        using var password = await browser.PostAsync("/api/v1/auth/password", new { currentPassword = StrongPassword, newPassword = "another long passphrase" }, csrf: null);
 
         await AssertProblemAsync(logout, HttpStatusCode.Forbidden, "csrf_invalid");
         await AssertProblemAsync(password, HttpStatusCode.Forbidden, "csrf_invalid");
-        using var stillSignedIn = await browser.GetAsync("/auth/session");
+        using var stillSignedIn = await browser.GetAsync("/api/v1/auth/session");
         Assert.Equal(HttpStatusCode.OK, stillSignedIn.StatusCode);
         // The password did not change.
         using var other = harness.NewBrowser();
@@ -122,10 +122,10 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         var (_, session) = await browser.LoginAsync("alice", StrongPassword);
         Assert.NotNull(session);
 
-        using var withOld = await browser.PostAsync("/auth/logout", null, anonymousToken);
+        using var withOld = await browser.PostAsync("/api/v1/auth/logout", null, anonymousToken);
         await AssertProblemAsync(withOld, HttpStatusCode.Forbidden, "csrf_invalid");
 
-        using var withNew = await browser.PostAsync("/auth/logout", null, session.CsrfToken);
+        using var withNew = await browser.PostAsync("/api/v1/auth/logout", null, session.CsrfToken);
         Assert.Equal(HttpStatusCode.NoContent, withNew.StatusCode);
     }
 
@@ -139,7 +139,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
 
         // A cross-site HTML form can only send form encodings. The login route only consumes JSON, so it does not match.
         using var content = new FormUrlEncodedContent(new Dictionary<string, string> { ["username"] = "alice", ["password"] = StrongPassword });
-        using var login = await browser.SendAsync(HttpMethod.Post, "/auth/login", content, csrf: null, origin: Origin);
+        using var login = await browser.SendAsync(HttpMethod.Post, "/api/v1/auth/login", content, csrf: null, origin: Origin);
         Assert.Equal(HttpStatusCode.NotFound, login.StatusCode);
         Assert.Null(SetCookie(login, "__Host-capturehub"));
         await using var db = harness.Db();
@@ -150,12 +150,12 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         Assert.NotNull(session);
         using var forgedLogout = await browser.SendAsync(
             HttpMethod.Post,
-            "/auth/logout",
+            "/api/v1/auth/logout",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = session.CsrfToken }),
             csrf: null,
             origin: Origin);
         await AssertProblemAsync(forgedLogout, HttpStatusCode.Forbidden, "csrf_invalid");
-        using var stillSignedIn = await browser.GetAsync("/auth/session");
+        using var stillSignedIn = await browser.GetAsync("/api/v1/auth/session");
         Assert.Equal(HttpStatusCode.OK, stillSignedIn.StatusCode);
     }
 
@@ -326,7 +326,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var token = await browser.GetCsrfAsync();
 
-        using var response = await browser.PostRawAsync("/auth/login", body, token);
+        using var response = await browser.PostRawAsync("/api/v1/auth/login", body, token);
 
         await AssertProblemAsync(response, HttpStatusCode.BadRequest, code);
         var text = await response.Content.ReadAsStringAsync();
@@ -341,7 +341,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         using var browser = harness.NewBrowser();
         var token = await browser.GetCsrfAsync();
 
-        using var empty = await browser.PostAsync("/auth/login", new { username = "", password = "" }, token);
+        using var empty = await browser.PostAsync("/api/v1/auth/login", new { username = "", password = "" }, token);
         await AssertProblemAsync(empty, HttpStatusCode.UnprocessableEntity, "validation_failed");
         using (var problem = JsonDocument.Parse(await empty.Content.ReadAsStringAsync()))
         {
@@ -350,7 +350,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
             Assert.True(errors.TryGetProperty("password", out _));
         }
 
-        using var longPassword = await browser.PostAsync("/auth/login", new { username = "alice", password = new string('a', 1025) }, token);
+        using var longPassword = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password = new string('a', 1025) }, token);
         await AssertProblemAsync(longPassword, HttpStatusCode.UnprocessableEntity, "validation_failed");
     }
 
@@ -369,15 +369,15 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         await browser.LoginAsync(secretAsUsername, wrongPassword);
         await browser.LoginAsync("alice", wrongPassword);
         await browser.LoginAsync("alice", StrongPassword);
-        await browser.PostRawAsync("/auth/login", "{\"username\":\"" + secretAsUsername + "\",\"password\":", await browser.GetCsrfAsync()); // malformed body
+        await browser.PostRawAsync("/api/v1/auth/login", "{\"username\":\"" + secretAsUsername + "\",\"password\":", await browser.GetCsrfAsync()); // malformed body
 
         var logs = string.Join('\n', harness.Host.Logs.Lines);
         Assert.NotEmpty(harness.Host.Logs.Lines); // the audit trail exists
         Assert.DoesNotContain(secretAsUsername, logs, StringComparison.Ordinal);
         Assert.DoesNotContain(wrongPassword, logs, StringComparison.Ordinal);
         Assert.DoesNotContain(StrongPassword, logs, StringComparison.Ordinal);
-        Assert.Contains("LoginFailed", logs, StringComparison.Ordinal);
-        Assert.Contains("LoginSucceeded", logs, StringComparison.Ordinal);
+        Assert.Contains("login_failed", logs, StringComparison.Ordinal);
+        Assert.Contains("login_succeeded", logs, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -399,7 +399,7 @@ public sealed class Sec001BTests(PostgresFixture postgres)
         }
 
         const string password = "private-passphrase-never-logged";
-        using var response = await browser.PostAsync("/auth/login", new { username = "alice", password }, token);
+        using var response = await browser.PostAsync("/api/v1/auth/login", new { username = "alice", password }, token);
 
         await AssertProblemAsync(response, HttpStatusCode.InternalServerError, "internal_error");
         var body = await response.Content.ReadAsStringAsync();

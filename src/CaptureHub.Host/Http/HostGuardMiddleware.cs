@@ -1,3 +1,4 @@
+using CaptureHub.Application.Api;
 using System.Net;
 using CaptureHub.Host.Configuration;
 
@@ -20,7 +21,7 @@ public sealed class HostGuardMiddleware(RequestDelegate next, AppSettings settin
 
         if (!allowed)
         {
-            await Problems.Create(context, StatusCodes.Status400BadRequest, "invalid_host", "Invalid host").ExecuteAsync(context);
+            await Problems.Create(context, ProblemCodes.InvalidHost).ExecuteAsync(context);
             return;
         }
 

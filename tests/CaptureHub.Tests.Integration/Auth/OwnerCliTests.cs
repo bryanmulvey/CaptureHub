@@ -98,6 +98,14 @@ public sealed class OwnerCliTests(PostgresFixture postgres)
 
         await using var db = harness.Db();
         Assert.Equal(1, await db.OwnerSessions.CountAsync());
+
+        // Owned rows restrict deletion of their owner, so the audit trail and preferences must be dealt with explicitly first
+        // (owner deletion is an explicit admin procedure, never a blind cascade).
+        var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Users.Where(u => u.Id == ownerId).ExecuteDeleteAsync());
+        Assert.Equal("23503", refused.SqlState);
+
+        await db.AuditEvents.IgnoreQueryFilters().Where(e => e.OwnerId == ownerId).ExecuteDeleteAsync();
+        await db.Preferences.IgnoreQueryFilters().Where(p => p.OwnerId == ownerId).ExecuteDeleteAsync();
         await db.Users.Where(u => u.Id == ownerId).ExecuteDeleteAsync();
 
         Assert.Equal(0, await db.OwnerSessions.CountAsync());

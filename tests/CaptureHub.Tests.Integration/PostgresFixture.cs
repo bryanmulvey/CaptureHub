@@ -1,3 +1,4 @@
+using CaptureHub.Application.Security;
 using CaptureHub.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -45,11 +46,20 @@ public sealed class PostgresFixture : IAsyncLifetime
         return connection;
     }
 
-    public static AppDbContext NewContext(string connectionString)
+    /// <summary>A context for the database. With an owner context the owner query filters apply to that owner; without one they match nothing.</summary>
+    public static AppDbContext NewContext(string connectionString, IOwnerContext? owner = null)
     {
         var options = new DbContextOptionsBuilder<AppDbContext>();
         DatabaseConfiguration.Configure(options, connectionString);
-        return new AppDbContext(options.Options);
+        return new AppDbContext(options.Options, owner);
+    }
+
+    /// <summary>A context acting for one owner, as a request for that owner would.</summary>
+    public static AppDbContext NewContextFor(string connectionString, Guid ownerId)
+    {
+        var owner = new OwnerContext();
+        owner.Set(ownerId);
+        return NewContext(connectionString, owner);
     }
 }
 

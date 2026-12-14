@@ -18,7 +18,7 @@ public sealed class AuthSchemeTests(PostgresFixture postgres)
         await using var factory = new HostFactory(await postgres.CreateMigratedDatabaseAsync(), publicOrigin: "https://capture.example.org");
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://capture.example.org") });
 
-        using var response = await client.GetAsync("/auth/csrf");
+        using var response = await client.GetAsync("/api/v1/auth/csrf");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var cookie = Assert.IsType<string>(SetCookie(response, "__Host-capturehub-csrf"));
@@ -31,7 +31,7 @@ public sealed class AuthSchemeTests(PostgresFixture postgres)
         await using var factory = new HostFactory(await postgres.CreateMigratedDatabaseAsync(), publicOrigin: "http://localhost:5081");
         using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("http://localhost:5081") });
 
-        using var response = await client.GetAsync("/auth/csrf");
+        using var response = await client.GetAsync("/api/v1/auth/csrf");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         // No __Host- prefix here: browsers reject that prefix on a cookie without Secure, and plain http cannot carry Secure.

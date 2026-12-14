@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using CaptureHub.Application.Auth;
+using CaptureHub.Application.Security;
+using CaptureHub.Domain.Security;
 using CaptureHub.Host.Cli;
 using CaptureHub.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -39,7 +41,7 @@ public sealed class AuthHarness : IAsyncDisposable
 
     public FakeClock Clock { get; }
 
-    public static async Task<AuthHarness> StartAsync(PostgresFixture postgres, Action<AuthOptions>? tune = null)
+    public static async Task<AuthHarness> StartAsync(PostgresFixture postgres, Action<AuthOptions>? tune = null, Action<IServiceCollection>? configureServices = null)
     {
         var connection = await postgres.CreateMigratedDatabaseAsync();
         var clock = new FakeClock(Instant.FromUtc(2026, 12, 14, 9, 0));
@@ -51,6 +53,8 @@ public sealed class AuthHarness : IAsyncDisposable
             {
                 services.Configure(tune);
             }
+
+            configureServices?.Invoke(services);
         });
         return new AuthHarness(postgres, connection, host, clock);
     }
@@ -101,6 +105,48 @@ public sealed class AuthHarness : IAsyncDisposable
 
     public AppDbContext Db() => PostgresFixture.NewContext(Connection);
 
+    /// <summary>
+    /// Stands in for token minting (which arrives in T14): stores a token for the owner and returns the raw value a script
+    /// would hold. The stored row is exactly what the validator reads in production.
+    /// </summary>
+    public async Task<string> MintTokenAsync(Guid ownerId, IEnumerable<string> scopes, Duration? lifetime = null, bool revoked = false)
+    {
+        var minted = ApiTokenFormat.Mint();
+        var now = Clock.GetCurrentInstant();
+        await using var db = Db();
+        db.ApiTokens.Add(new ApiToken
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerId,
+            Name = "test token",
+            Prefix = minted.Prefix,
+            Hash = minted.Hash,
+            Scopes = [.. scopes],
+            CreatedAt = now,
+            ExpiresAt = lifetime is { } span ? now + span : null,
+            RevokedAt = revoked ? now : null,
+        });
+        await db.SaveChangesAsync();
+        return minted.Token;
+    }
+
+    /// <summary>A client that presents a bearer token and nothing else: no cookie jar, no Origin (a script, not a browser).</summary>
+    public HttpClient NewTokenClient(string? token)
+    {
+        var client = Host.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri(Origin),
+            HandleCookies = false,
+            AllowAutoRedirect = false,
+        });
+        if (token is not null)
+        {
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        }
+
+        return client;
+    }
+
     public async ValueTask DisposeAsync() => await Host.DisposeAsync();
 
     /// <summary>One simulated browser: its own cookie jar, sends Origin like a real one.</summary>
@@ -110,7 +156,7 @@ public sealed class AuthHarness : IAsyncDisposable
 
         public async Task<string> GetCsrfAsync()
         {
-            using var response = await Client.GetAsync("/auth/csrf");
+            using var response = await Client.GetAsync("/api/v1/auth/csrf");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
             return json.RootElement.GetProperty("csrfToken").GetString()!;
@@ -144,7 +190,7 @@ public sealed class AuthHarness : IAsyncDisposable
         public async Task<(HttpResponseMessage Response, SessionBody? Session)> LoginAsync(string username, string password)
         {
             var csrf = await GetCsrfAsync();
-            var response = await PostAsync("/auth/login", new { username, password }, csrf);
+            var response = await PostAsync("/api/v1/auth/login", new { username, password }, csrf);
             SessionBody? session = null;
             if (response.StatusCode == HttpStatusCode.OK)
             {

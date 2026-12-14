@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using CaptureHub.Application.Security;
 
 namespace CaptureHub.Host.Http;
 
@@ -16,10 +17,11 @@ public sealed partial class RequestIdMiddleware(RequestDelegate next, ILogger<Re
     public static string Resolve(string? incoming) =>
         incoming is not null && SafeId().IsMatch(incoming) ? incoming : Guid.NewGuid().ToString("N");
 
-    public async Task InvokeAsync(HttpContext context)
+    public async Task InvokeAsync(HttpContext context, CorrelationContext correlation)
     {
         var id = Resolve(context.Request.Headers[HeaderName].FirstOrDefault());
         context.TraceIdentifier = id;
+        correlation.Id = id;
         context.Response.Headers[HeaderName] = id;
         using (logger.BeginScope(new Dictionary<string, object> { ["requestId"] = id }))
         {

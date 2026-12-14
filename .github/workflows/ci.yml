@@ -26,6 +26,8 @@ jobs:
       - run: pip install -r scripts/requirements.txt
       - run: python scripts/validate-spec.py
       - run: python scripts/validate-contracts.py
+      - name: Operation catalog matches contracts/openapi.yaml
+        run: python scripts/generate-operation-catalog.py --check
       # Raise --through as tasks complete (T03 at the end of gate G0).
       - run: python scripts/check-traceability.py --through T03
 
@@ -70,6 +72,31 @@ jobs:
       - run: npm run build
       - name: Dependency audit (fail on high/critical)
         run: npm audit --audit-level=high
+
+  browser:
+    name: Browser flows (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    needs: [contracts]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+          cache: npm
+          cache-dependency-path: |
+            src/web/package-lock.json
+            tests/E2E/package-lock.json
+      - run: dotnet build src/CaptureHub.Host -warnaserror
+      - run: npm ci && npm run build
+        working-directory: src/web
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: tests/E2E
+      # run.sh starts its own throwaway PostgreSQL container, creates owners through the real CLI and removes the container.
+      - run: npm run e2e
+        working-directory: tests/E2E
 
   compose-smoke:
     name: Container build and Compose smoke test

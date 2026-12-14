@@ -23,6 +23,634 @@ namespace CaptureHub.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Attachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MediaType")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("media_type");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("note_id");
+
+                    b.Property<string>("OriginalFilename")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("original_filename");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("size_bytes");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("storage_key");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attachments");
+
+                    b.HasAlternateKey("OwnerId", "Id")
+                        .HasName("ak_attachments_owner_id_id");
+
+                    b.HasIndex("StorageKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_attachments_storage_key");
+
+                    b.HasIndex("OwnerId", "NoteId", "Id")
+                        .HasDatabaseName("ix_attachments_owner_note");
+
+                    b.ToTable("attachments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_attachments_sha256", "\"sha256\" ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_attachments_size", "\"size_bytes\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.ChecklistItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("completed");
+
+                    b.Property<Instant?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("note_id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<long>("Position")
+                        .HasColumnType("bigint")
+                        .HasColumnName("position");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("text");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_checklist_items");
+
+                    b.HasAlternateKey("OwnerId", "Id")
+                        .HasName("ak_checklist_items_owner_id_id");
+
+                    b.HasIndex("OwnerId", "NoteId", "Position", "Id")
+                        .HasDatabaseName("ix_checklist_items_owner_note_position");
+
+                    b.ToTable("checklist_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_checklist_items_text_length", "char_length(\"text\") BETWEEN 1 AND 1000");
+
+                            t.HasCheckConstraint("ck_checklist_items_version", "\"version\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Note", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)")
+                        .HasColumnName("body");
+
+                    b.Property<bool>("Completed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("completed");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("ManualRank")
+                        .HasColumnType("bigint")
+                        .HasColumnName("manual_rank");
+
+                    b.Property<string>("OriginalText")
+                        .HasMaxLength(100000)
+                        .HasColumnType("character varying(100000)")
+                        .HasColumnName("original_text");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<bool>("Pinned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pinned");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("source");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Title")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title");
+
+                    b.Property<Instant?>("TrashedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("trashed_at");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("type");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_notes");
+
+                    b.HasAlternateKey("OwnerId", "Id")
+                        .HasName("ak_notes_owner_id_id");
+
+                    b.HasIndex("OwnerId", "Status", "ManualRank", "Id")
+                        .HasDatabaseName("ix_notes_owner_status_rank");
+
+                    b.HasIndex("OwnerId", "Status", "Pinned", "CreatedAt", "Id")
+                        .HasDatabaseName("ix_notes_owner_status_pinned_created");
+
+                    b.ToTable("notes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_notes_source", "\"source\" IN ('web', 'share', 'api', 'mcp', 'import')");
+
+                            t.HasCheckConstraint("ck_notes_status", "\"status\" IN ('active', 'archived', 'trash')");
+
+                            t.HasCheckConstraint("ck_notes_type", "\"type\" IN ('note', 'checklist')");
+
+                            t.HasCheckConstraint("ck_notes_version", "\"version\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.NoteTag", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid>("NoteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("note_id");
+
+                    b.Property<Guid>("TagId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tag_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Origin")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("origin");
+
+                    b.HasKey("OwnerId", "NoteId", "TagId")
+                        .HasName("pk_note_tags");
+
+                    b.HasIndex("OwnerId", "TagId", "NoteId")
+                        .HasDatabaseName("ix_note_tags_owner_tag_note");
+
+                    b.ToTable("note_tags", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_note_tags_origin", "\"origin\" IN ('manual', 'hashtag', 'rule')");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Tag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)")
+                        .HasColumnName("color");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("normalized_name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_tags");
+
+                    b.HasAlternateKey("OwnerId", "Id")
+                        .HasName("ak_tags_owner_id_id");
+
+                    b.HasIndex("OwnerId", "ParentId", "NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("ux_tags_owner_parent_name");
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("OwnerId", "ParentId", "NormalizedName"), false);
+
+                    b.HasIndex("OwnerId", "ParentId", "SortOrder")
+                        .HasDatabaseName("ix_tags_owner_parent_order");
+
+                    b.ToTable("tags", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_tags_color", "\"color\" ~ '^#[0-9a-fA-F]{6}$'");
+
+                            t.HasCheckConstraint("ck_tags_name_length", "char_length(\"name\") BETWEEN 1 AND 64");
+
+                            t.HasCheckConstraint("ck_tags_version", "\"version\" >= 1");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Preferences.UserPreferences", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("ClockFormat")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("clock_format");
+
+                    b.Property<string>("DefaultView")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("default_view");
+
+                    b.Property<string>("FontScale")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("font_scale");
+
+                    b.Property<bool>("HideCompleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("hide_completed");
+
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("theme");
+
+                    b.Property<string>("Timezone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("timezone");
+
+                    b.Property<Instant>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.Property<string>("WeekStart")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("week_start");
+
+                    b.HasKey("OwnerId")
+                        .HasName("pk_user_preferences");
+
+                    b.ToTable("user_preferences", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_user_preferences_clock_format", "\"clock_format\" IN ('12h', '24h')");
+
+                            t.HasCheckConstraint("ck_user_preferences_default_view", "\"default_view\" IN ('list', 'board', 'grid', 'calendar', 'swipe')");
+
+                            t.HasCheckConstraint("ck_user_preferences_font_scale", "\"font_scale\" IN ('normal', 'large')");
+
+                            t.HasCheckConstraint("ck_user_preferences_theme", "\"theme\" IN ('system', 'light', 'dark')");
+
+                            t.HasCheckConstraint("ck_user_preferences_version", "\"version\" >= 1");
+
+                            t.HasCheckConstraint("ck_user_preferences_week_start", "\"week_start\" IN ('monday', 'sunday')");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.ApiToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Instant?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<byte[]>("Hash")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("hash");
+
+                    b.Property<Instant?>("LastUsedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_used_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Prefix")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("prefix");
+
+                    b.Property<Instant?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at");
+
+                    b.PrimitiveCollection<string[]>("Scopes")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("scopes");
+
+                    b.HasKey("Id")
+                        .HasName("pk_api_tokens");
+
+                    b.HasAlternateKey("OwnerId", "Id")
+                        .HasName("ak_api_tokens_owner_id_id");
+
+                    b.HasIndex("OwnerId")
+                        .HasDatabaseName("ix_api_tokens_owner");
+
+                    b.HasIndex("Prefix")
+                        .IsUnique()
+                        .HasDatabaseName("ux_api_tokens_prefix");
+
+                    b.ToTable("api_tokens", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_api_tokens_hash_length", "octet_length(\"hash\") = 32");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.AuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("action");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<string>("CorrelationId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("correlation_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid?>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.Property<string>("TargetType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("target_type");
+
+                    b.HasKey("Id")
+                        .HasName("pk_audit_events");
+
+                    b.HasIndex("OwnerId", "CreatedAt")
+                        .HasDatabaseName("ix_audit_events_owner_created");
+
+                    b.ToTable("audit_events", (string)null);
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.CaptureLedgerEntry", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<Guid>("ClientMutationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("client_mutation_id");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("result");
+
+                    b.HasKey("OwnerId", "ClientMutationId")
+                        .HasName("pk_capture_ledger");
+
+                    b.ToTable("capture_ledger", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_capture_ledger_fingerprint", "\"fingerprint\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.IdempotencyRecord", b =>
+                {
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Method")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("method");
+
+                    b.Property<string>("Route")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
+                        .HasColumnName("route");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("key");
+
+                    b.Property<Instant>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Instant>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<string>("Response")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("response");
+
+                    b.Property<int>("ResponseStatus")
+                        .HasColumnType("integer")
+                        .HasColumnName("response_status");
+
+                    b.HasKey("OwnerId", "Method", "Route", "Key")
+                        .HasName("pk_idempotency_records");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_idempotency_records_expires");
+
+                    b.ToTable("idempotency_records", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_idempotency_records_fingerprint", "\"fingerprint\" ~ '^[0-9a-f]{64}$'");
+                        });
+                });
+
             modelBuilder.Entity("CaptureHub.Infrastructure.Identity.OwnerSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -304,6 +932,144 @@ namespace CaptureHub.Infrastructure.Persistence.Migrations
                         .HasName("pk_asp_net_user_tokens");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Attachment", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_asp_net_users_owner_id");
+
+                    b.HasOne("CaptureHub.Domain.Notes.Note", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "NoteId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attachments_notes_owner_id_note_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.ChecklistItem", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_items_asp_net_users_owner_id");
+
+                    b.HasOne("CaptureHub.Domain.Notes.Note", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "NoteId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_checklist_items_notes_owner_id_note_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Note", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_notes_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.NoteTag", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_note_tags_asp_net_users_owner_id");
+
+                    b.HasOne("CaptureHub.Domain.Notes.Note", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "NoteId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_note_tags_notes_owner_id_note_id");
+
+                    b.HasOne("CaptureHub.Domain.Notes.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "TagId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_note_tags_tags_owner_id_tag_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Notes.Tag", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_tags_asp_net_users_owner_id");
+
+                    b.HasOne("CaptureHub.Domain.Notes.Tag", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId", "ParentId")
+                        .HasPrincipalKey("OwnerId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_tags_tags_owner_id_parent_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Preferences.UserPreferences", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_preferences_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.ApiToken", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_api_tokens_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.AuditEvent", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_audit_events_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.CaptureLedgerEntry", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_capture_ledger_asp_net_users_owner_id");
+                });
+
+            modelBuilder.Entity("CaptureHub.Domain.Security.IdempotencyRecord", b =>
+                {
+                    b.HasOne("CaptureHub.Infrastructure.Persistence.OwnerUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_idempotency_records_asp_net_users_owner_id");
                 });
 
             modelBuilder.Entity("CaptureHub.Infrastructure.Identity.OwnerSession", b =>
