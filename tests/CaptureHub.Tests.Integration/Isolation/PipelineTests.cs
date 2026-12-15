@@ -217,14 +217,14 @@ public sealed class PipelineTests(PostgresFixture postgres)
     {
         await using var world = await IsolationWorld.StartAsync(postgres);
 
-        // getNote, listNotes, listTags and getPreferences are probes with no owner predicate at all.
+        // The forgetful probe and getPreferences have no owner predicate at all; the context's query filter is all that protects them.
         var own = await world.AsAliceBrowserAsync(Get($"{OperationCatalog.BasePath}/notes/{world.Alice.NoteId}"));
         Assert.Equal(HttpStatusCode.OK, own.StatusCode);
         await AssertProblemAsync(await world.AsAliceBrowserAsync(Get($"{OperationCatalog.BasePath}/notes/{world.Bob.NoteId}")), HttpStatusCode.NotFound, "not_found");
 
-        var tags = await BodyAsync(await world.AsAliceBrowserAsync(Get($"{OperationCatalog.BasePath}/tags")));
-        Assert.Contains(world.Alice.Marker, tags, StringComparison.Ordinal);
-        AssertNoLeak(tags, world.Bob);
+        var everything = await BodyAsync(await world.AsAliceBrowserAsync(Get("/__probe/forgetful")));
+        Assert.Contains(world.Alice.Marker, everything, StringComparison.Ordinal);
+        AssertNoLeak(everything, world.Bob);
 
         var prefs = await world.AsAliceBrowserAsync(Get($"{OperationCatalog.BasePath}/preferences"));
         Assert.Equal(HttpStatusCode.OK, prefs.StatusCode); // exactly one row visible: SingleAsync would throw on two
@@ -472,10 +472,10 @@ public sealed class PipelineTests(PostgresFixture postgres)
 
         var registered = world.RegisteredOperations().Select(o => o.Operation.OperationId).ToArray();
 
-        // Grows with each task: T02 auth, T04 notes. Anything else is not mounted yet.
+        // Grows with each task: T02 auth, T04 notes, T05 tags. Anything else is not mounted yet.
         Assert.Equal(
-            ["archiveNote", "changePassword", "createNote", "getCsrf", "getNote", "getSession", "listNotes", "login", "logout", "purgeNote", "restoreNote", "trashNote", "updateNote"],
+            ["archiveNote", "changePassword", "createNote", "createTag", "deleteTag", "getCsrf", "getNote", "getSession", "listNotes", "listTags", "login", "logout", "purgeNote", "restoreNote", "trashNote", "updateNote", "updateTag"],
             registered);
-        await AssertProblemAsync(await world.AliceBrowser.GetAsync($"{OperationCatalog.BasePath}/tags"), HttpStatusCode.NotFound, "not_found");
+        await AssertProblemAsync(await world.AliceBrowser.GetAsync($"{OperationCatalog.BasePath}/preferences"), HttpStatusCode.NotFound, "not_found");
     }
 }

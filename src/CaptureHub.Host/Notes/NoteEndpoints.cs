@@ -61,7 +61,7 @@ internal static class NoteEndpoints
             throw new BadHttpRequestException("The body is not valid for this operation.");
         }
 
-        var idempotency = IdempotencyFor(http, raw, options);
+        var idempotency = RequestSupport.IdempotencyFor(http, raw, options);
         var command = new CreateNoteCommand(
             SourceOf(http),
             request.Body,
@@ -86,30 +86,30 @@ internal static class NoteEndpoints
             return Problems.Create(http, ProblemCodes.ValidationFailed, errors: new Dictionary<string, string[]> { ["request"] = ["Send at least one field to change."] });
         }
 
-        var idempotency = IdempotencyFor(http, raw, options);
-        return ToResult(http, await notes.UpdateAsync(noteId, command, IfMatch(http), idempotency, http.RequestAborted), options);
+        var idempotency = RequestSupport.IdempotencyFor(http, raw, options);
+        return ToResult(http, await notes.UpdateAsync(noteId, command, RequestSupport.IfMatch(http), idempotency, http.RequestAborted), options);
     }
 
     internal static async Task<IResult> Archive(Guid noteId, HttpContext http, INoteService notes, IOptions<JsonOptions> json)
     {
         var options = json.Value.SerializerOptions;
-        return ToResult(http, await notes.ArchiveAsync(noteId, IfMatch(http), IdempotencyFor(http, null, options), http.RequestAborted), options);
+        return ToResult(http, await notes.ArchiveAsync(noteId, RequestSupport.IfMatch(http), RequestSupport.IdempotencyFor(http, null, options), http.RequestAborted), options);
     }
 
     internal static async Task<IResult> Trash(Guid noteId, HttpContext http, INoteService notes, IOptions<JsonOptions> json)
     {
         var options = json.Value.SerializerOptions;
-        return ToResult(http, await notes.TrashAsync(noteId, IfMatch(http), IdempotencyFor(http, null, options), http.RequestAborted), options);
+        return ToResult(http, await notes.TrashAsync(noteId, RequestSupport.IfMatch(http), RequestSupport.IdempotencyFor(http, null, options), http.RequestAborted), options);
     }
 
     internal static async Task<IResult> Restore(Guid noteId, HttpContext http, INoteService notes, IOptions<JsonOptions> json)
     {
         var options = json.Value.SerializerOptions;
-        return ToResult(http, await notes.RestoreAsync(noteId, IfMatch(http), IdempotencyFor(http, null, options), http.RequestAborted), options);
+        return ToResult(http, await notes.RestoreAsync(noteId, RequestSupport.IfMatch(http), RequestSupport.IdempotencyFor(http, null, options), http.RequestAborted), options);
     }
 
     internal static async Task<IResult> Purge(Guid noteId, HttpContext http, INoteService notes, IOptions<JsonOptions> json) =>
-        ToResult(http, await notes.PurgeAsync(noteId, IfMatch(http), http.RequestAborted), json.Value.SerializerOptions);
+        ToResult(http, await notes.PurgeAsync(noteId, RequestSupport.IfMatch(http), http.RequestAborted), json.Value.SerializerOptions);
 
     internal static async Task<IResult> List(
         HttpContext http,
@@ -129,22 +129,10 @@ internal static class NoteEndpoints
         int? limit,
         string? cursor)
     {
-        // Search and tag filters arrive with T09 and T05. Until then they are refused, not silently ignored, so a client
-        // never believes it filtered when it did not.
-        var notYet = new Dictionary<string, string[]>();
+        // Search arrives with T09. Until then it is refused, not silently ignored, so a client never believes it filtered when it did not.
         if (!string.IsNullOrWhiteSpace(q))
         {
-            notYet["q"] = ["Search is not available yet."];
-        }
-
-        if (tagIds is { Length: > 0 })
-        {
-            notYet["tagIds"] = ["Filtering by tag is not available yet."];
-        }
-
-        if (notYet.Count > 0)
-        {
-            return Problems.Create(http, ProblemCodes.ValidationFailed, errors: notYet);
+            return Problems.Create(http, ProblemCodes.ValidationFailed, errors: new Dictionary<string, string[]> { ["q"] = ["Search is not available yet."] });
         }
 
         var query = new ListNotesQuery
@@ -153,6 +141,9 @@ internal static class NoteEndpoints
             Type = type,
             Pinned = pinned,
             Completed = completed,
+            TagIds = tagIds,
+            TagMode = tagMode,
+            IncludeDescendants = includeDescendants,
             CreatedFrom = ParseInstant(createdFrom),
             CreatedTo = ParseInstant(createdTo),
             Sort = sort,
@@ -173,31 +164,6 @@ internal static class NoteEndpoints
 
     private static string SourceOf(HttpContext http) =>
         AuthConstants.CredentialOf(http.User) == CredentialKind.PersonalAccessToken ? NoteSource.Api : NoteSource.Web;
-
-    /// <summary>The If-Match header, or null when absent. Several values come back comma-joined, which is not a single version and so is refused as malformed.</summary>
-    private static string? IfMatch(HttpContext http) => http.Request.Headers.IfMatch.Count == 0 ? null : http.Request.Headers.IfMatch.ToString();
-
-    /// <summary>
-    /// The Idempotency-Key header, if sent. An invalid key is a malformed request, never silently ignored: a client that
-    /// believes it is protected against double-submits must be told when it is not.
-    /// </summary>
-    private static IdempotencyRequest? IdempotencyFor(HttpContext http, string? rawJson, JsonSerializerOptions options)
-    {
-        var values = http.Request.Headers["Idempotency-Key"];
-        if (values.Count == 0)
-        {
-            return null;
-        }
-
-        if (values.Count > 1 || !IdempotencyRules.IsValidKey(values[0]))
-        {
-            throw new BadHttpRequestException("The Idempotency-Key header is not valid.");
-        }
-
-        var method = http.Request.Method;
-        var route = http.Request.Path.Value!;
-        return new IdempotencyRequest(method, route, values[0]!, IdempotencyFingerprint.Compute(method, route, rawJson), dto => JsonSerializer.Serialize(dto, options));
-    }
 
     private static Instant? ParseInstant(string? value)
     {
@@ -277,29 +243,6 @@ internal static class NoteEndpoints
         catch (JsonException)
         {
             // A stored body is always our own JSON; if it ever is not, the response is still sent without the extra headers.
-        }
-    }
-}
-
-/// <summary>Reads a request body as a JSON text, bounded by the server's request-size limit.</summary>
-internal static class RequestBody
-{
-    public static async Task<string> ReadJsonAsync(HttpContext http)
-    {
-        if (!http.Request.HasJsonContentType())
-        {
-            throw new BadHttpRequestException("The body must be application/json.", StatusCodes.Status415UnsupportedMediaType);
-        }
-
-        using var reader = new StreamReader(http.Request.Body, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        try
-        {
-            var text = await reader.ReadToEndAsync(http.RequestAborted);
-            return string.IsNullOrWhiteSpace(text) ? throw new BadHttpRequestException("The body is empty.") : text;
-        }
-        catch (DecoderFallbackException)
-        {
-            throw new BadHttpRequestException("The body is not valid UTF-8.");
         }
     }
 }

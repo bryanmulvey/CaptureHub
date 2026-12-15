@@ -7,6 +7,7 @@ using CaptureHub.Domain.Notes;
 using CaptureHub.Host.Api;
 using CaptureHub.Host.Http;
 using CaptureHub.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -27,15 +28,16 @@ public sealed class ProbeLog
 /// <summary>
 /// Test-only handlers mounted under real contract operation IDs, so the T03 pipeline (authentication, scopes, CSRF, owner
 /// context, preconditions, idempotency) is exercised end to end before the real features exist. They are written the way
-/// feature code will be, except <c>listTags</c> and <c>getPreferences</c>, which deliberately carry no owner predicate so the
-/// tests prove the context's query filter holds on its own. Each task replaces the probes of the operations it builds with the
-/// real handlers (T04 did this for the note operations); the isolation walker then covers the real ones. A probe must be removed
-/// when its operation gets a real handler, or the route would be registered twice.
+/// feature code will be, except <c>getPreferences</c> and the <c>/__probe/forgetful</c> route (outside the API base, so the catalog-bypass guard still holds), which deliberately carry no owner
+/// predicate so the tests prove the context's query filter holds on its own. Each task replaces the probes of the operations it
+/// builds with the real handlers (T04 did this for notes, T05 for tags); the isolation walker then covers the real ones. A probe
+/// must be removed when its operation gets a real handler, or the route would be registered twice. The forgetful route is not a
+/// contract operation, so it outlives every task.
 /// </summary>
 public sealed class ProbeEndpoints : IEndpointModule
 {
     public static readonly IReadOnlyList<string> Operations =
-        ["deleteChecklistItem", "listTags", "deleteTag", "getPreferences", "listTokens"];
+        ["deleteChecklistItem", "getPreferences", "listTokens"];
 
     public void Map(IEndpointRouteBuilder endpoints)
     {
@@ -67,36 +69,14 @@ public sealed class ProbeEndpoints : IEndpointModule
             return Results.NoContent();
         });
 
-        endpoints.MapOperation("listTags", async (ProbeLog log, AppDbContext db) =>
-        {
-            log.Hit("listTags");
-            var tags = await db.Tags.AsNoTracking().OrderBy(t => t.Name).Select(t => new { t.Id, t.Name }).ToListAsync();
-            return Results.Json(new { items = tags });
-        });
-
-        endpoints.MapOperation("deleteTag", async (Guid tagId, ProbeLog log, AppDbContext db, IOwnerContext owner, HttpContext http) =>
-        {
-            log.Hit("deleteTag");
-            var tag = await db.Tags.FirstOrDefaultAsync(t => t.OwnerId == owner.OwnerId && t.Id == tagId);
-            if (tag is null)
+        // A handler written by someone who forgot the owner predicate everywhere. Real notes and tags are still invisible to the
+        // wrong owner because the context's query filter applies on its own (ADR-027, layer 3).
+        endpoints.MapGet("/__probe/forgetful", async (AppDbContext db) =>
+            Results.Json(new
             {
-                return Problems.Create(http, ProblemCodes.NotFound);
-            }
-
-            switch (Preconditions.Check(http.Request.Headers.IfMatch.FirstOrDefault(), tag.Version))
-            {
-                case PreconditionOutcome.Missing:
-                    return Problems.Create(http, ProblemCodes.PreconditionRequired);
-                case PreconditionOutcome.Malformed:
-                    return Problems.Create(http, ProblemCodes.InvalidRequest);
-                case PreconditionOutcome.Stale:
-                    return Problems.Create(http, ProblemCodes.PreconditionFailed);
-            }
-
-            db.Tags.Remove(tag);
-            await db.SaveChangesAsync(http.RequestAborted);
-            return Results.NoContent();
-        });
+                notes = await db.Notes.AsNoTracking().Select(n => new { n.Id, n.Title }).ToListAsync(),
+                tags = await db.Tags.AsNoTracking().Select(t => new { t.Id, t.Name }).ToListAsync(),
+            }));
 
         endpoints.MapOperation("getPreferences", async (ProbeLog log, AppDbContext db) =>
         {

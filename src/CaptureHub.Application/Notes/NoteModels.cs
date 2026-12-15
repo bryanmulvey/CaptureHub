@@ -108,6 +108,15 @@ public sealed record ListNotesQuery
 
     public bool? Completed { get; init; }
 
+    /// <summary>Notes must carry these tags: all of them by default, any of them when <see cref="TagMode"/> is <c>any</c>.</summary>
+    public IReadOnlyList<Guid>? TagIds { get; init; }
+
+    /// <summary><c>all</c> (the default) or <c>any</c>.</summary>
+    public string? TagMode { get; init; }
+
+    /// <summary>Count a tag's descendants as that tag when matching.</summary>
+    public bool? IncludeDescendants { get; init; }
+
     public Instant? CreatedFrom { get; init; }
 
     public Instant? CreatedTo { get; init; }
@@ -119,15 +128,20 @@ public sealed record ListNotesQuery
     public string? Cursor { get; init; }
 }
 
+public static class TagFilterMode
+{
+    public const string All = "all";
+    public const string Any = "any";
+}
+
 public static class NoteListLimits
 {
+    public const int MaxTagFilter = 100;
+
     public const int DefaultLimit = 30;
     public const int MaxLimit = 100;
     public const int MaxCursorLength = 2048;
 }
-
-/// <summary>How a request wants to be remembered for replay. The service looks it up, stages the response and commits both together.</summary>
-public sealed record IdempotencyRequest(string Method, string Route, string Key, string Fingerprint, Func<NoteDto, string> Serialize);
 
 public enum NoteResultKind
 {

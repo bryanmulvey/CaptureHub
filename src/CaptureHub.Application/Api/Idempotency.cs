@@ -21,6 +21,12 @@ public sealed record StoredResponse(int Status, string Body);
 public sealed record IdempotencyLookup(IdempotencyOutcome Outcome, StoredResponse? Response = null);
 
 /// <summary>
+/// How a request wants to be remembered for replay. A use case looks the key up, stages its response and commits both with the
+/// change. <see cref="Serialize"/> turns the result into the exact bytes that will be stored, so a replay is byte-identical.
+/// </summary>
+public sealed record IdempotencyRequest(string Method, string Route, string Key, string Fingerprint, Func<object, string> Serialize);
+
+/// <summary>
 /// Remembers successful responses for an <c>Idempotency-Key</c> for seven days, scoped to owner, method and the concrete
 /// route (which includes target IDs). The lookup runs after authentication and scope checks but before the If-Match check,
 /// so a retried request replays even though its version is now stale (spec 06). Staging adds the record to the same unit

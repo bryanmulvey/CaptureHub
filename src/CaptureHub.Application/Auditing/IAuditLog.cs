@@ -16,6 +16,9 @@ public enum AuditAction
 
     /// <summary>The retention job removed a note that had been in the trash for 30 days.</summary>
     NotePurgedByRetention,
+
+    /// <summary>The owner deleted a tag; its assignments were removed and its child tags moved up.</summary>
+    TagDeleted,
 }
 
 /// <summary>

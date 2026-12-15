@@ -5,6 +5,7 @@ using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Health;
 using CaptureHub.Host.Http;
 using CaptureHub.Host.Notes;
+using CaptureHub.Host.Tags;
 using CaptureHub.Infrastructure;
 using CaptureHub.Infrastructure.Storage;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -28,6 +29,7 @@ public static class AppFactory
         builder.Services.AddOwnerWebAuth(settings);
         builder.Services.AddSingleton<IEndpointModule, AuthEndpointModule>();
         builder.Services.AddSingleton<IEndpointModule, NoteEndpointModule>();
+        builder.Services.AddSingleton<IEndpointModule, TagEndpointModule>();
         builder.Services.AddSingleton<MountedRoutes>();
 
         // Strict request JSON (contract: unknown fields and wrong types are 400) and bad-request exceptions surface as

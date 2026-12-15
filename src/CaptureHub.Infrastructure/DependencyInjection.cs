@@ -1,10 +1,12 @@
 using CaptureHub.Application.Health;
 using CaptureHub.Application.Notes;
+using CaptureHub.Application.Tags;
 using CaptureHub.Infrastructure.Jobs;
 using CaptureHub.Infrastructure.Notes;
 using CaptureHub.Infrastructure.Identity;
 using CaptureHub.Infrastructure.Persistence;
 using CaptureHub.Infrastructure.Storage;
+using CaptureHub.Infrastructure.Tags;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,8 +28,10 @@ public static class DependencyInjection
         services.TryAddSingleton<IClock>(SystemClock.Instance);
         services.AddOwnerIdentity();
         services.AddScoped<INoteService, NoteService>();
+        services.AddScoped<ITagService, TagService>();
         services.AddScoped<ITrashRetention, TrashRetention>();
         services.AddSingleton<NoteCursorCodec>();
+        services.AddSingleton<TagCursorCodec>();
         services.AddSingleton(new TrashRetentionOptions(trashRetentionDays));
 
         services.AddOptions<BackgroundJobsOptions>();

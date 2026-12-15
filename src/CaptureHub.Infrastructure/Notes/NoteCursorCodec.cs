@@ -56,7 +56,13 @@ internal sealed class NoteCursorCodec(IDataProtectionProvider provider)
             query.Completed?.ToString() ?? "-",
             query.CreatedFrom?.ToUnixTimeTicks().ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-",
             query.CreatedTo?.ToUnixTimeTicks().ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "-",
-            sort);
+            sort,
+            TagPart(query));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
     }
+
+    private static string TagPart(ListNotesQuery query) =>
+        query.TagIds is { Count: > 0 } ids
+            ? string.Join(',', ids.Distinct().Order()) + ";" + (query.TagMode ?? TagFilterMode.All) + ";" + (query.IncludeDescendants == true ? "d" : "-")
+            : "-";
 }

@@ -277,6 +277,12 @@ internal sealed class NoteService(
             errors["createdTo"] = ["The end of the range must be after its start."];
         }
 
+        if (query.TagMode is not null && query.TagMode is not (TagFilterMode.All or TagFilterMode.Any))
+        {
+            errors["tagMode"] = ["Choose all or any."];
+        }
+
+        var tagFilter = errors.Count == 0 ? await PlanTagFilterAsync(ownerId, query, errors, cancellationToken) : null;
         if (errors.Count > 0)
         {
             return new ListNotesResult(ListNotesResultKind.ValidationFailed) { Errors = errors };
@@ -316,6 +322,11 @@ internal sealed class NoteService(
         if (query.Completed is { } completedFilter)
         {
             notes = notes.Where(n => n.Completed == completedFilter);
+        }
+
+        if (tagFilter is not null)
+        {
+            notes = ApplyTagFilter(notes, ownerId, tagFilter);
         }
 
         if (query.CreatedFrom is { } createdFrom)
@@ -396,6 +407,61 @@ internal sealed class NoteService(
         }
 
         return new ListNotesResult(ListNotesResultKind.Ok) { Page = new NotePageDto(summaries, next) };
+    }
+
+    /// <summary>The tags a list must match, each already expanded to the tags that count as it (itself, and its descendants when asked).</summary>
+    private sealed record TagFilterPlan(bool MatchAll, IReadOnlyList<Guid[]> Sets);
+
+    /// <summary>
+    /// Checks that every tag in the filter is the caller's own (a missing tag and someone else's tag get the same answer) and
+    /// expands each to the set of tag IDs that satisfy it. Returns null when the request has no tag filter.
+    /// </summary>
+    private async Task<TagFilterPlan?> PlanTagFilterAsync(Guid ownerId, ListNotesQuery query, Dictionary<string, string[]> errors, CancellationToken cancellationToken)
+    {
+        if (query.TagIds is not { Count: > 0 } requested)
+        {
+            return null;
+        }
+
+        var wanted = requested.Distinct().ToList();
+        if (wanted.Count > NoteListLimits.MaxTagFilter)
+        {
+            errors["tagIds"] = [$"Filter by at most {NoteListLimits.MaxTagFilter} tags."];
+            return null;
+        }
+
+        var nodes = await db.Tags.AsNoTracking()
+            .Where(t => t.OwnerId == ownerId)
+            .Select(t => new TagNode(t.Id, t.ParentId, t.SortOrder, t.NormalizedName))
+            .ToListAsync(cancellationToken);
+        var tree = new TagTree(nodes);
+        if (wanted.Any(id => !tree.Contains(id)))
+        {
+            errors["tagIds"] = ["One or more tags do not exist."];
+            return null;
+        }
+
+        var expand = query.IncludeDescendants == true;
+        var sets = wanted.Select(id => expand ? [id, .. tree.DescendantsOf(id)] : new[] { id }).ToList();
+        return new TagFilterPlan(query.TagMode != TagFilterMode.Any, sets);
+    }
+
+    private IQueryable<Note> ApplyTagFilter(IQueryable<Note> notes, Guid ownerId, TagFilterPlan plan)
+    {
+        if (plan.MatchAll)
+        {
+            // Every selected tag must be present, either itself or (when expanding) one of its descendants.
+            foreach (var set in plan.Sets)
+            {
+                var accepted = set;
+                notes = notes.Where(n => db.NoteTags.Any(l => l.OwnerId == ownerId && l.NoteId == n.Id && accepted.Contains(l.TagId)));
+            }
+
+            return notes;
+        }
+
+        var union = plan.Sets.SelectMany(s => s).Distinct().ToArray();
+        return notes.Where(n => db.NoteTags.Any(l => l.OwnerId == ownerId && l.NoteId == n.Id && union.Contains(l.TagId)));
     }
 
     private static IQueryable<Note> ApplyAfterNewest(IQueryable<Note> notes, NoteCursor? after)

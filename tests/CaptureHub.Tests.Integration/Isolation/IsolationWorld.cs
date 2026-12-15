@@ -101,6 +101,8 @@ public sealed class IsolationWorld : IAsyncDisposable
     {
         "updateNote" => "{\"body\":\"hijacked\"}",
         "createNote" => "{\"body\":\"walker\"}",
+        "createTag" => "{\"name\":\"walker\"}",
+        "updateTag" => "{\"name\":\"hijacked\"}",
         _ => "{}",
     };
 
