@@ -19,6 +19,19 @@ describe('notes client', () => {
     expect(headerOf(calls[0], 'X-CSRF-Token')).toBeNull();
   });
 
+  it('asks for the chosen tags with their mode, and for child tags only when told to', async () => {
+    const { calls, fetchImpl } = recorder([json({ items: [], nextCursor: null }), json({ items: [], nextCursor: null }), json({ items: [], nextCursor: null })]);
+    const client = createNotesClient(fetchImpl);
+
+    await client.list('active', null, { tagIds: ['a', 'b'], tagMode: 'any', includeDescendants: true });
+    await client.list('active', null, { tagIds: ['a'], tagMode: 'all', includeDescendants: false });
+    await client.list('trash', 'c1', { tagIds: [], tagMode: 'any', includeDescendants: true }); // no tags: the other settings mean nothing
+
+    expect(calls[0]?.url).toBe('/api/v1/notes?status=active&limit=30&tagIds=a&tagIds=b&tagMode=any&includeDescendants=true');
+    expect(calls[1]?.url).toBe('/api/v1/notes?status=active&limit=30&tagIds=a&tagMode=all');
+    expect(calls[2]?.url).toBe('/api/v1/notes?status=trash&limit=30&cursor=c1');
+  });
+
   it('creates with the CSRF token and an Idempotency-Key, and treats 201 as success', async () => {
     const csrf = createCsrfStore();
     csrf.token = 'tok';
