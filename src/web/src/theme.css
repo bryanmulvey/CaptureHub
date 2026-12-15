@@ -437,6 +437,107 @@ textarea {
   margin: 0;
 }
 
+/* Tags (T05). Colour is decoration only: every tag is also shown as text. */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 1.5);
+  padding: 0 calc(var(--space) * 2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.tag-swatch {
+  flex: none;
+  width: 0.75em;
+  height: 0.75em;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+}
+
+.tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 1.5);
+  list-style: none;
+  margin: calc(var(--space) * 2) 0 0;
+  padding: 0;
+}
+
+.tag-list,
+.tag-options {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--space) * 2);
+}
+
+.tag-list > li {
+  padding-block: calc(var(--space) * 2);
+  border-bottom: 1px solid var(--border);
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--space) * 3);
+}
+
+.tag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 2);
+}
+
+.tag-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: calc(var(--space) * 3);
+  align-items: end;
+}
+
+.tag-form {
+  display: grid;
+  gap: calc(var(--space) * 3);
+  margin-bottom: calc(var(--space) * 4);
+}
+
+.tag-picker,
+.tag-filter-body fieldset {
+  margin: calc(var(--space) * 4) 0;
+  padding: calc(var(--space) * 3) calc(var(--space) * 4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tag-picker label,
+.tag-filter label {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--space) * 2);
+}
+
+.tag-filter {
+  margin: 0 0 calc(var(--space) * 3);
+}
+
+.tag-filter summary {
+  cursor: pointer;
+  padding: calc(var(--space) * 2) 0;
+}
+
+.tag-filter-body {
+  display: grid;
+  gap: calc(var(--space) * 3);
+}
+
 @media (max-width: 480px) {
   main {
     padding: calc(var(--space) * 4);

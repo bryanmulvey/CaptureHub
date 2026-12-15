@@ -2,10 +2,13 @@ import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
+import { TagChip } from '../tags/TagChip';
+import { TagFilter } from '../tags/TagFilter';
 import { ConfirmPanel } from './ConfirmPanel';
 import { describeFailure, formatInstant } from './format';
 import { useNotesClient } from './NotesProvider';
-import type { NoteFailure, NoteSummary, NoteView } from './notesClient';
+import { NO_FILTER, type NoteFailure, type NoteSummary, type NoteView } from './notesClient';
+import { useNoteFilter } from './useNoteFilter';
 
 const TITLES: Record<NoteView, string> = { active: 'Inbox', archived: 'Archive', trash: 'Trash' };
 const EMPTY: Record<NoteView, string> = {
@@ -19,6 +22,8 @@ export function NoteListPage({ view }: { view: NoteView }) {
   const notes = useNotesClient();
   const auth = useAuth();
   const queryClient = useQueryClient();
+  const [filter, setFilter] = useNoteFilter();
+  const filtered = filter.tagIds.length > 0;
   const [message, setMessage] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<NoteSummary | null>(null);
@@ -26,10 +31,10 @@ export function NoteListPage({ view }: { view: NoteView }) {
   const heading = useRef<HTMLHeadingElement>(null);
 
   const query = useInfiniteQuery({
-    queryKey: ['notes', view],
+    queryKey: ['notes', view, filter],
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
-      const result = await notes.list(view, pageParam);
+      const result = await notes.list(view, pageParam, filter);
       if (!result.ok) throw new ListFailure(result.failure);
       return result.value;
     },
@@ -96,12 +101,26 @@ export function NoteListPage({ view }: { view: NoteView }) {
           note to keep it.
         </p>
       )}
+      <TagFilter filter={filter} onChange={setFilter} />
       <p role="status" aria-live="polite" className="status-line">
         {message}
       </p>
 
       {query.isPending && <p role="status">Loading notes…</p>}
-      {failure && failure.kind !== 'unauthenticated' && (
+      {failure?.kind === 'validation' && filtered && (
+        <p role="alert">
+          Could not apply the tag filter: one of the tags no longer exists.{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setFilter(NO_FILTER);
+            }}
+          >
+            Clear filter
+          </button>
+        </p>
+      )}
+      {failure && failure.kind !== 'unauthenticated' && !(failure.kind === 'validation' && filtered) && (
         <p role="alert">
           {describeFailure(failure, 'load your notes')}{' '}
           <button type="button" onClick={() => void query.refetch()}>
@@ -109,7 +128,7 @@ export function NoteListPage({ view }: { view: NoteView }) {
           </button>
         </p>
       )}
-      {!query.isPending && !failure && items.length === 0 && <p>{EMPTY[view]}</p>}
+      {!query.isPending && !failure && items.length === 0 && <p>{filtered ? 'No notes match this filter.' : EMPTY[view]}</p>}
 
       {items.length > 0 && (
         <ul className="note-list" aria-label={`${TITLES[view]} notes`}>
@@ -123,9 +142,17 @@ export function NoteListPage({ view }: { view: NoteView }) {
                 {note.snippet !== '' && <p className="snippet">{note.snippet}</p>}
                 <p className="meta">
                   <time dateTime={note.updatedAt}>Updated {formatInstant(note.updatedAt)}</time>
-                  {note.tags.length > 0 && <span> · {note.tags.map((tag) => tag.name).join(', ')}</span>}
                   {note.attachmentCount > 0 && <span> · {String(note.attachmentCount)} attachments</span>}
                 </p>
+                {note.tags.length > 0 && (
+                  <ul className="tag-chips" aria-label="Tags">
+                    {note.tags.map((tag) => (
+                      <li key={tag.id}>
+                        <TagChip tag={tag} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               {view !== 'active' && (
                 <div className="note-card-actions">

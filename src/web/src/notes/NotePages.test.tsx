@@ -2,20 +2,15 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RouterProvider } from 'react-router/dom';
 import { describe, expect, it, vi } from 'vitest';
-import type { AuthClient, AuthResult, Session } from '../auth/authClient';
+import { signedIn } from '../auth/testing';
 import { createTestRouter } from '../router';
+import { fakeTags } from '../tags/testing';
+import type { TagsClient } from '../tags/tagsClient';
 import { failed, fakeNotes, makeNote, makeSummary, NOTE_ID, ok, page } from './testing';
-import type { Note, NotesClient } from './notesClient';
+import { NO_FILTER, type Note, type NotesClient } from './notesClient';
 
-const alice: Session = { ownerId: '3f2504e0-4f89-11d3-9a0c-0305e82c3301', username: 'alice', csrfToken: 't' };
-const signedIn: AuthClient = {
-  getSession: () => Promise.resolve({ ok: true, value: alice } as AuthResult<Session | null>),
-  login: () => Promise.resolve({ ok: true, value: alice } as AuthResult<Session>),
-  logout: () => Promise.resolve({ ok: true, value: null } as AuthResult<null>),
-  changePassword: () => Promise.resolve({ ok: true, value: null } as AuthResult<null>),
-};
-
-const renderAt = (path: string, notes: NotesClient) => render(<RouterProvider router={createTestRouter([path], signedIn, notes)} />);
+const renderAt = (path: string, notes: NotesClient, tags: TagsClient = fakeTags()) =>
+  render(<RouterProvider router={createTestRouter([path], signedIn, notes, tags)} />);
 
 describe('inbox, archive and trash lists', () => {
   it('shows the inbox as a labelled list with titles, snippets, pins and a New note link', async () => {
@@ -35,7 +30,7 @@ describe('inbox, archive and trash lists', () => {
     expect(within(rows[0] as HTMLElement).getByText('Pinned')).toBeInTheDocument(); // text, not just colour
     expect(within(rows[1] as HTMLElement).getByRole('link', { name: 'Untitled note' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'New note' })).toHaveAttribute('href', '/notes/new');
-    expect(notes.list).toHaveBeenCalledWith('active', null);
+    expect(notes.list).toHaveBeenCalledWith('active', null, NO_FILTER);
   });
 
   it('says so when there is nothing yet', async () => {
@@ -54,7 +49,7 @@ describe('inbox, archive and trash lists', () => {
 
     await screen.findByRole('link', { name: 'C' });
     expect(screen.getAllByRole('link', { name: 'B' })).toHaveLength(1);
-    expect(list).toHaveBeenLastCalledWith('active', 'cursor-1');
+    expect(list).toHaveBeenLastCalledWith('active', 'cursor-1', NO_FILTER);
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 

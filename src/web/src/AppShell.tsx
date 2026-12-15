@@ -26,6 +26,7 @@ export function AppShell() {
             <NavLink to="/inbox">Inbox</NavLink>
             <NavLink to="/archive">Archive</NavLink>
             <NavLink to="/trash">Trash</NavLink>
+            <NavLink to="/tags">Tags</NavLink>
           </nav>
         )}
         {state.status === 'authenticated' && (

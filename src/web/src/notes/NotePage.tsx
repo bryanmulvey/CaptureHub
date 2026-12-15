@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { useAuth } from '../auth/AuthProvider';
+import { TagPicker } from '../tags/TagPicker';
+import { TAGS_KEY } from '../tags/TagsProvider';
 import { ConfirmPanel } from './ConfirmPanel';
 import { describeFailure, formatInstant } from './format';
 import { MarkdownPreview } from './MarkdownPreview';
@@ -63,6 +65,11 @@ class LoadFailure extends Error {
   }
 }
 
+const idsOf = (note: Note | null): string[] => note?.tags.map((tag) => tag.id) ?? [];
+
+/** Tags are a set: the order they were ticked in does not matter. */
+const sameTags = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((id) => b.includes(id));
+
 interface Conflict {
   /** The note as it is on the server now. */
   server: Note;
@@ -78,6 +85,7 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
   const [base, setBase] = useState<Note | null>(initial);
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
+  const [tagIds, setTagIds] = useState<string[]>(() => idsOf(initial));
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -89,10 +97,10 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
   const leaving = useRef(false);
   const purgeButton = useRef<HTMLButtonElement>(null);
   // A retry of the same unsaved new note reuses its key, so a lost response cannot create two notes (spec 06).
-  const attempt = useRef<{ title: string; body: string; key: string } | null>(null);
+  const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const readOnly = base?.status === 'trash';
-  const dirty = title !== (base?.title ?? '') || body !== (base?.body ?? '');
+  const dirty = title !== (base?.title ?? '') || body !== (base?.body ?? '') || !sameTags(tagIds, idsOf(base));
   const blocker = useBlocker(() => dirty && !busy && !leaving.current);
 
   useEffect(() => {
@@ -112,7 +120,11 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
 
   function handleFailure(failure: NoteFailure, action: string) {
     if (failure.kind === 'unauthenticated') auth.expire();
-    if (failure.kind === 'validation') setFieldErrors(failure.fieldErrors);
+    if (failure.kind === 'validation') {
+      setFieldErrors(failure.fieldErrors);
+      // A tag that no longer exists is the usual cause: reload the list so the picker stops offering it.
+      if (failure.fieldErrors.tagIds) void queryClient.invalidateQueries({ queryKey: TAGS_KEY });
+    }
     setMessage(describeFailure(failure, action));
   }
 
@@ -134,11 +146,10 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
     const trimmed = title.trim();
 
     if (base === null) {
-      const draft = { title, body };
-      if (attempt.current?.title !== draft.title || attempt.current.body !== draft.body) {
-        attempt.current = { ...draft, key: crypto.randomUUID() };
-      }
-      const result = await notes.create({ title: trimmed === '' ? null : trimmed, body }, attempt.current.key);
+      const fingerprint = JSON.stringify([title, body, [...tagIds].sort()]);
+      if (attempt.current?.fingerprint !== fingerprint) attempt.current = { fingerprint, key: crypto.randomUUID() };
+      const input = { title: trimmed === '' ? null : trimmed, body, ...(tagIds.length > 0 ? { tagIds } : {}) };
+      const result = await notes.create(input, attempt.current.key);
       setBusy(false);
       if (!result.ok) {
         handleFailure(result.failure, 'save the note');
@@ -154,6 +165,7 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
     const patch: NotePatch = {};
     if (title !== (base.title ?? '')) patch.title = trimmed === '' ? null : trimmed;
     if (body !== base.body) patch.body = body;
+    if (!sameTags(tagIds, idsOf(base))) patch.tagIds = tagIds;
     const result = await notes.update(base.id, patch, base.version);
     setBusy(false);
     if (!result.ok) {
@@ -178,6 +190,7 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
     if (resetDraft || draftWasClean) {
       setTitle(next.title ?? '');
       setBody(next.body);
+      setTagIds(idsOf(next));
     }
     setConflict(null);
     setMessage(announcement);
@@ -189,7 +202,9 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
     if (!conflict || !base) return;
     setBusy(true);
     const trimmed = title.trim();
-    const result = await notes.update(base.id, { title: trimmed === '' ? null : trimmed, body }, conflict.server.version);
+    const mine: NotePatch = { title: trimmed === '' ? null : trimmed, body };
+    if (!sameTags(tagIds, idsOf(base))) mine.tagIds = tagIds;
+    const result = await notes.update(base.id, mine, conflict.server.version);
     setBusy(false);
     if (!result.ok) {
       if (result.failure.kind === 'stale') {
@@ -390,6 +405,8 @@ function NoteEditor({ note: initial }: { note: Note | null }) {
             Markdown is shown in the preview. Press Ctrl+Enter (or ⌘+Enter) to save.
           </p>
         </div>
+
+        <TagPicker selected={tagIds} onChange={setTagIds} disabled={readOnly || busy} errors={fieldErrors.tagIds} />
 
         {!readOnly && (
           <div className="actions">

@@ -11,20 +11,26 @@ import { NoteListPage } from './notes/NoteListPage';
 import { NotePage } from './notes/NotePage';
 import { NotesProvider } from './notes/NotesProvider';
 import { createNotesClient, type NotesClient } from './notes/notesClient';
+import { TagsPage } from './tags/TagsPage';
+import { TagsProvider } from './tags/TagsProvider';
+import { createTagsClient, type TagsClient } from './tags/tagsClient';
 
 export interface Clients {
   auth: AuthClient;
   notes: NotesClient;
+  tags: TagsClient;
 }
 
-export function createRoutes({ auth, notes }: Clients): RouteObject[] {
+export function createRoutes({ auth, notes, tags }: Clients): RouteObject[] {
   return [
     {
       path: '/',
       element: (
         <AuthProvider client={auth}>
           <NotesProvider client={notes}>
-            <AppShell />
+            <TagsProvider client={tags}>
+              <AppShell />
+            </TagsProvider>
           </NotesProvider>
         </AuthProvider>
       ),
@@ -38,6 +44,7 @@ export function createRoutes({ auth, notes }: Clients): RouteObject[] {
             { path: 'archive', element: <NoteListPage view="archived" /> },
             { path: 'trash', element: <NoteListPage view="trash" /> },
             { path: 'notes/:id', element: <NotePage /> },
+            { path: 'tags', element: <TagsPage /> },
             { path: 'account/password', element: <ChangePasswordPage /> },
           ],
         },
@@ -50,7 +57,7 @@ export function createRoutes({ auth, notes }: Clients): RouteObject[] {
 /** The real clients share one in-memory CSRF token store, so a refresh made by one is seen by the other. */
 function createClients(): Clients {
   const csrf = createCsrfStore();
-  return { auth: createAuthClient(undefined, csrf), notes: createNotesClient(undefined, csrf) };
+  return { auth: createAuthClient(undefined, csrf), notes: createNotesClient(undefined, csrf), tags: createTagsClient(undefined, csrf) };
 }
 
 export const createRouter = () => createBrowserRouter(createRoutes(createClients()));
@@ -60,5 +67,10 @@ const unreachableNotes: NotesClient = (() => {
   return { list: refuse, get: refuse, create: refuse, update: refuse, archive: refuse, trash: refuse, restore: refuse, purge: refuse };
 })();
 
-export const createTestRouter = (initialEntries: string[], auth: AuthClient, notes: NotesClient = unreachableNotes) =>
-  createMemoryRouter(createRoutes({ auth, notes }), { initialEntries });
+const unreachableTags: TagsClient = (() => {
+  const refuse = () => Promise.resolve({ ok: false, failure: { kind: 'network' } } as const);
+  return { listAll: refuse, create: refuse, update: refuse, remove: refuse };
+})();
+
+export const createTestRouter = (initialEntries: string[], auth: AuthClient, notes: NotesClient = unreachableNotes, tags: TagsClient = unreachableTags) =>
+  createMemoryRouter(createRoutes({ auth, notes, tags }), { initialEntries });

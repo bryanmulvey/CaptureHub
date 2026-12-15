@@ -27,6 +27,7 @@ export E2E_PORT="${E2E_PORT:-5081}"
 export E2E_OWNER_PASSWORD="e2e passphrase $(head -c 12 /dev/urandom | base64 | tr -dc 'A-Za-z0-9')"
 export E2E_OWNER="e2e-owner"
 export E2E_OWNER_2="e2e-owner-2"
+export E2E_OWNER_3="e2e-owner-3" # a spec that needs a second owner must not depend on what another spec did to e2e-owner-2
 mkdir -p .run/data
 
 cli() { # verb username  (password on stdin)
@@ -34,7 +35,7 @@ cli() { # verb username  (password on stdin)
     dotnet "$HOST_DLL" "$@"
 }
 cli migrate
-for owner in "$E2E_OWNER" "$E2E_OWNER_2"; do
+for owner in "$E2E_OWNER" "$E2E_OWNER_2" "$E2E_OWNER_3"; do
   printf '%s\n' "$E2E_OWNER_PASSWORD" | cli owner create "$owner"
 done
 
