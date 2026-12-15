@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated at the end of gate G0 (T01 to T03). Everything below was run in this repository by the person or agent
+Last updated at the end of task T04 (gate G1 is in progress; G0 closed earlier). Everything below was run in this repository by the person or agent
 who wrote the code, in the environment described under "Environment". Nothing is marked done on the strength of
 compiling. "Built" and "validated" are tracked separately because three features are built before their
 acceptance tests can pass (see BUILD_PLAN.md).
@@ -12,7 +12,8 @@ acceptance tests can pass (see BUILD_PLAN.md).
 | T01 Foundation and compatibility spikes | **Done** | skeleton, build, health, migrations, image, Compose, CI, validators, six spikes | FND-001-A, FND-001-B | Commits 9129cfe..3b0ab22; `docs/evidence/FND-001-*.md`, `docs/decisions/spike-01..06-*.md`; reruns below |
 | T02 Identity, sessions, owner CLI | **Done** | Identity, server-side sessions, CSRF, lockout, CLI, login UI | SEC-001-A, SEC-001-B, SEC-001-C | Commit af50ad6; 43 automated integration tests (A 4, B 30 incl. theory rows, C 9) plus 4 browser tests; reruns below |
 | T03 Owner-scoped persistence and authorization | **Done (built); SEC-002 is validated at T14** | schema, owner filter, PAT authentication, scope policy, Problem catalog, ETag/If-Match, idempotency, audit table, isolation harness | none at this task, by plan | Changed files and commands below. The harness proves the mechanism with test-only probe handlers; SEC-002-A/B are validated at T14 against the real endpoints |
-| T04 to T19 | Not started | | | |
+| T04 Notes and lifecycle | **Done (built); NTE-001-A/B/C validated by automated tests, NTE-001-D deferred to T08 with checklists** | note create/read/edit/archive/trash/restore/purge with ETag + If-Match + Idempotency-Key, cursor-paginated list, trash retention job (Hangfire), inbox/archive/trash UI, editor with sanitized Markdown preview and conflict panel | NTE-001-A, NTE-001-B, NTE-001-C | Commits 7fcd4d3, 3bff7ff, eda894f, bce6c2f, 4127853; commands and results below |
+| T05 to T19 | Not started | | | |
 
 ## What T03 changed (files)
 
@@ -54,7 +55,34 @@ scope check disabled (walker fails), owner query filter removed (foreign-ID walk
 revoked tokens accepted (revoked-token case fails), If-Match staleness ignored (4 pipeline tests fail), idempotency fingerprint ignored (409 test fails).
 At T02: session revocation on password change disabled (SEC-001-C fails), CSRF token validation disabled (5+ SEC-001-B tests fail).
 
-## Acceptance-test status through G0
+## What T04 changed (files)
+
+Domain/Application: `Domain/Notes/NoteLifecycle.cs` (state machine: only active notes pin; archive and trash clear the pin; restore returns an active, unpinned note), `Application/Notes/{NoteModels,NoteText}.cs`, `Application/Api/InstantJsonConverter.cs`.
+Infrastructure: `Notes/{NoteService,NoteCursorCodec,TrashRetention}.cs`, `Jobs/{MaintenanceJobs,BackgroundJobsHost}.cs` (Hangfire with PostgreSQL storage, hourly `maintenance` job: trash retention per `TRASH_RETENTION_DAYS`, expired idempotency records, bounded batches), `DependencyInjection.cs`.
+Host: `Notes/NoteEndpoints.cs` (8 operations by operation ID; strict PATCH parser; Idempotency-Key and If-Match handling).
+Web: `src/notes/*` (client, provider, list page, editor page, conflict panel, confirm panel, Markdown preview with link allowlist), `api/csrf.ts`, router and shell changes.
+Tests: unit `NoteRulesTests`; integration `Notes/{NoteWorld,NoteCrudTests,NoteLifecycleTests,NoteListTests,BackgroundJobsTests}.cs`, probes for notes removed from `Isolation/`, walker and pipeline tests updated; web `src/notes/*.test.*`; E2E `tests/E2E/specs/notes.spec.ts`.
+Docs: ADR-030 to ADR-032, `docs/DEVELOPMENT.md`, `docs/decisions/versions.md` (react-markdown added, unused Hangfire.AspNetCore pin removed).
+
+Defects found by this task's own tests and fixed (each has a regression test): the walker and pipeline tests needed valid bodies once real handlers replaced probes; a lone-surrogate escape is a 400 from the JSON reader, not a 422; the browser lifecycle test found that **opening a note after restoring it from the list showed a remembered archived copy** (stale status and version, so a save would have raised a false conflict) - the note query now keeps no copy once the editor closes and list actions drop the note's copy (ADR-032). Mutation checking showed `NoteLifecycle.IsExpired` was dead code duplicating the SQL retention predicate, so it and its unit test were deleted; the integration retention tests are what protect the real predicate.
+
+## Verification run for T04 (all in this repository, Linux container)
+
+| Command | Result |
+|---|---|
+| `dotnet build CaptureHub.slnx -warnaserror` | 0 warnings, 0 errors |
+| `dotnet test tests/CaptureHub.Tests.Unit` | **201 passed**, 0 failed |
+| `dotnet test tests/CaptureHub.Tests.Integration` (full run, real PostgreSQL 17, one process) | **239 passed, 1 failed** in 9 m 22 s. The failure is the known intermittent spike `OAuthMcpSpikeTests.Protocol_revision_matrix...(stateless: True, clientPin: "2026-07-28")` (risk R1, third observation, same case each time); the six matrix cases pass when run alone (6/6). Not skipped or loosened |
+| `cd src/web`: `npm run lint` (`--max-warnings 0`), `npm run typecheck`, `npm run build`, `npm run api:check` | all clean |
+| `cd src/web && npm test` | **109 passed** (13 notes client, 24 page-level, 16 Markdown/link-safety, plus the earlier 57 and the regression test for the stale note copy) |
+| `tests/E2E/run.sh` (Playwright 1.63.0, headless Chromium, real host + PostgreSQL container) | **21 passed** (4 sign-in, 5 notes incl. NTE-001-C with `<script>`, `javascript:` and `data:` links and a tracking image, 8 PWA/share target, 4 storage) |
+| `python3 -I scripts/check-traceability.py --through T04`; `python3 -I scripts/generate-operation-catalog.py --check`; `python3 scripts/validate-contracts.py` | TRACEABILITY OK through T04; operation catalog current; contracts valid (70 operations, 30 MCP tools). The validator needs `pip install -r scripts/requirements.txt` |
+
+Mutation checks for T04 (source changed, tests run and failed, source restored from git): stale If-Match accepted (2 tests fail), archive keeping the pin (1), cursor owner check removed (1), owner predicate **and** query filter removed from `GetAsync` (3 fail: isolation walker, pipeline backstop, cross-owner CRUD), idempotency replay disabled (4), retention period dropped from the real predicate (2). The first attempt at the last one hit dead code, see above.
+
+Not exercised: the trash retention job on a real clock (tests drive an injected clock and a real Hangfire server with `RecurringJobManager.Trigger`), HTTPS behaviour of the new pages (E2E runs on the http localhost origin), Firefox/Safari.
+
+## Acceptance-test status through G0 (T04 additions are in the task table)
 
 | Feature / test | Layer | State |
 |---|---|---|
@@ -66,13 +94,13 @@ At T02: session revocation on password change disabled (SEC-001-C fails), CSRF t
 
 ## Open risks and caveats
 
-- **R1 Intermittent spike failure.** `OAuthMcpSpikeTests.Protocol_revision_matrix_records_what_each_server_mode_and_client_pin_negotiates` (stateless server, client pinned to `2026-07-28`) failed once in the first full integration run and once in 6 repeated runs of the six-case class; 0 of 12 runs of the single case alone, and the final full run passed. The message is the SDK's "The server does not support the requested protocol version '2026-07-28' ... appears to require the initialize handshake". It is in the T01 spike host, not code T03 touched. It is not skipped or loosened. It must be understood before the MCP task (T15), where it would be a real interoperability risk.
+- **R1 Intermittent spike failure (3 observations).** `OAuthMcpSpikeTests.Protocol_revision_matrix_records_what_each_server_mode_and_client_pin_negotiates` (stateless server, client pinned to `2026-07-28`) failed once in the first full integration run and once in 6 repeated runs of the six-case class; 0 of 12 runs of the single case alone, and the final full run passed. The message is the SDK's "The server does not support the requested protocol version '2026-07-28' ... appears to require the initialize handshake". It failed a third time in the full T04 integration run (again only `stateless: True, clientPin: "2026-07-28"`, again passing when the six cases run alone). Every observation was in a full run, never alone, so load or cross-test interference is the leading hypothesis (the spike tests are not in the PostgreSQL collection and run concurrently with it); that is unverified. It is in the T01 spike host, not code T03 or T04 touched. It is not skipped or loosened. It must be understood before the MCP task (T15), where it would be a real interoperability risk.
 - **R2 CI not run on GitHub.** The workflow gained two items (operation-catalog `--check`, a `browser` job) that were validated only as YAML. GitHub Actions are pinned to major tags, not commit SHAs. `scripts/proxy-check.sh` (Caddy) is not part of CI.
 - **R3 Manual and device gates are open** (table above). Firefox was not run; Safari does not accept Secure cookies on http://localhost (ADR-025), so Safari development needs the Caddy HTTPS setup.
 - **R4 Brute-force defence limits** are in ADR-024 (the in-memory per-username layer resets on restart). An audit-write failure is logged and does not fail the request (ADR-029).
-- **R5 Deletion and retention are not built.** Owner deletion must remove audit events, preferences and owned rows in dependency order (restricting foreign keys are deliberate, ADR-027). Purging expired idempotency records and the capture ledger arrives with the background jobs (T04 onward; Hangfire is spiked, not wired).
+- **R5 Deletion and retention are not built.** Owner deletion must remove audit events, preferences and owned rows in dependency order (restricting foreign keys are deliberate, ADR-027). Expired idempotency records are purged by the T04 maintenance job; the capture ledger purge arrives with T06.
 - **R6 Deferred schema.** The search column (tsvector/`search_items`), reminders, rules, webhooks, outbox, transfer jobs, push subscriptions and view preferences belong to their own tasks and migrations. Identity tables keep Identity's PascalCase names (`AspNetUsers`) while ours are snake_case; cosmetic.
-- **R7 Probe handlers are test-only** (`tests/CaptureHub.Tests.Integration/Support/ProbeEndpoints.cs`). The product has no note endpoints until T04. A mounted operation the walker cannot seed fails loudly, so the harness will not silently skip future endpoints.
+- **R7 Probe handlers are test-only** (`tests/CaptureHub.Tests.Integration/Support/ProbeEndpoints.cs`). The notes probes were replaced by the real endpoints at T04; probes remain only for operations whose features are unbuilt. A mounted operation the walker cannot seed fails loudly, so the harness will not silently skip future endpoints.
 - **R8 The contract test project is empty;** the E2E project has no ESLint config; `dotnet list package --vulnerable` and `npm audit` run in CI only and were not re-run for this report.
 
 ## Environment
@@ -81,5 +109,4 @@ Linux container, .NET SDK 10.0.405, Node 22.23.5, Docker 29.9.3 (daemon started 
 
 ## Next task
 
-**G1, T04 Notes and lifecycle** (notes, checklists, status machine, trash retention, optimistic concurrency, Markdown editor with sanitized preview, inbox).
-Per the approved plan the build stops here at the end of G0 and waits for the owner's go-ahead.
+**T05 Tags and filtering**, then T06 to T09. Per the approved plan the build stops at the end of G1 (T09) and waits for the owner's go-ahead for G2.
