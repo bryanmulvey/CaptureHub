@@ -17,8 +17,8 @@ public enum LifecycleRefusal
 /// </summary>
 public static class NoteLifecycle
 {
-    /// <summary>Trash is kept for 30 days and then purged (spec 05).</summary>
-    public static readonly Duration TrashRetention = Duration.FromDays(30);
+    /// <summary>Trash is kept for 30 days by default and then purged (spec 05); <c>TRASH_RETENTION_DAYS</c> can change it, 1 to 365.</summary>
+    public const int DefaultTrashRetentionDays = 30;
 
     public static bool CanArchive(string status) => status == NoteStatus.Active;
 
@@ -34,8 +34,8 @@ public static class NoteLifecycle
     /// <summary>A trashed note is read-only until it is restored; an archived note can still be edited.</summary>
     public static bool CanEdit(string status) => status != NoteStatus.Trash;
 
-    public static bool IsExpired(Note note, Instant now) =>
-        note.Status == NoteStatus.Trash && note.TrashedAt is { } trashedAt && trashedAt + TrashRetention <= now;
+    public static bool IsExpired(Note note, Instant now, Duration retention) =>
+        note.Status == NoteStatus.Trash && note.TrashedAt is { } trashedAt && trashedAt + retention <= now;
 
     public static LifecycleRefusal Archive(Note note, Instant now)
     {

@@ -24,7 +24,7 @@ public static class AppFactory
         dataRoot.EnsureWritable(); // fail startup if the data volume is inaccessible (spec 09)
 
         builder.Services.AddSingleton(settings);
-        builder.Services.AddInfrastructure(settings.ResolveConnectionString(), dataRoot);
+        builder.Services.AddInfrastructure(settings.ResolveConnectionString(), dataRoot, settings.TrashRetentionDays);
         builder.Services.AddOwnerWebAuth(settings);
         builder.Services.AddSingleton<IEndpointModule, AuthEndpointModule>();
         builder.Services.AddSingleton<IEndpointModule, NoteEndpointModule>();

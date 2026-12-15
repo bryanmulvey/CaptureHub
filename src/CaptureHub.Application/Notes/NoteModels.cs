@@ -207,11 +207,17 @@ public interface INoteService
 }
 
 /// <summary>
-/// Retention for trashed notes (spec 05: kept 30 days, then purged). Runs for every owner, so it is the one use case that
+/// Retention for trashed notes (spec 05: kept 30 days by default, then purged). Runs for every owner, so it is the one use case that
 /// deliberately looks across owners: it applies its own predicate and removes whole notes only.
 /// </summary>
 public interface ITrashRetention
 {
-    /// <summary>Purges notes trashed at least 30 days before <c>now</c>. Bounded per call; returns how many were removed.</summary>
+    /// <summary>Purges notes trashed at least the retention period before now. Bounded per call; returns how many were removed.</summary>
     Task<int> PurgeExpiredAsync(int batchSize, CancellationToken cancellationToken);
+}
+
+/// <summary>How long a note stays in the trash before the retention job removes it (<c>TRASH_RETENTION_DAYS</c>, 1 to 365).</summary>
+public sealed record TrashRetentionOptions(int Days)
+{
+    public NodaTime.Duration Retention => NodaTime.Duration.FromDays(Days);
 }

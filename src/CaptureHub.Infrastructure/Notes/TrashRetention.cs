@@ -8,12 +8,12 @@ using NodaTime;
 namespace CaptureHub.Infrastructure.Notes;
 
 /// <summary>
-/// Removes notes whose 30 days in the trash are over (spec 05). It works for every owner, so it is the one place besides
+/// Removes notes whose time in the trash is over (30 days unless <c>TRASH_RETENTION_DAYS</c> says otherwise, spec 05). It works for every owner, so it is the one place besides
 /// authentication that reads across owners: it says so with <c>IgnoreQueryFilters</c>, selects only trashed notes past the
 /// cutoff, and deletes whole notes by ID. A note restored after the scan was taken is no longer trashed and is left alone
 /// because the delete repeats the status and age conditions.
 /// </summary>
-internal sealed class TrashRetention(AppDbContext db, IClock clock, IAuditLog audit) : ITrashRetention
+internal sealed class TrashRetention(AppDbContext db, IClock clock, IAuditLog audit, TrashRetentionOptions options) : ITrashRetention
 {
     public async Task<int> PurgeExpiredAsync(int batchSize, CancellationToken cancellationToken)
     {
@@ -22,7 +22,7 @@ internal sealed class TrashRetention(AppDbContext db, IClock clock, IAuditLog au
             throw new ArgumentOutOfRangeException(nameof(batchSize));
         }
 
-        var cutoff = clock.GetCurrentInstant() - NoteLifecycle.TrashRetention;
+        var cutoff = clock.GetCurrentInstant() - options.Retention;
         var expired = await db.Notes
             .IgnoreQueryFilters()
             .AsNoTracking()

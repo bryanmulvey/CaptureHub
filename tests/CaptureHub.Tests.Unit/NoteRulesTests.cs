@@ -98,14 +98,16 @@ public sealed class NoteLifecycleTests
     }
 
     [Fact]
-    public void Trash_expires_at_exactly_30_days_and_only_for_trashed_notes()
+    public void Trash_expires_exactly_when_the_retention_is_over_and_only_for_trashed_notes()
     {
         var trashed = NoteIn(NoteStatus.Trash);
+        var retention = Duration.FromDays(NoteLifecycle.DefaultTrashRetentionDays);
 
-        Assert.False(NoteLifecycle.IsExpired(trashed, Now + Duration.FromDays(30) - Duration.FromTicks(1)));
-        Assert.True(NoteLifecycle.IsExpired(trashed, Now + Duration.FromDays(30)));
-        Assert.False(NoteLifecycle.IsExpired(NoteIn(NoteStatus.Archived), Now + Duration.FromDays(400)));
-        Assert.False(NoteLifecycle.IsExpired(NoteIn(NoteStatus.Active), Now + Duration.FromDays(400)));
+        Assert.False(NoteLifecycle.IsExpired(trashed, Now + retention - Duration.FromTicks(1), retention));
+        Assert.True(NoteLifecycle.IsExpired(trashed, Now + retention, retention));
+        Assert.True(NoteLifecycle.IsExpired(trashed, Now + Duration.FromDays(7), Duration.FromDays(7))); // a configured shorter retention
+        Assert.False(NoteLifecycle.IsExpired(NoteIn(NoteStatus.Archived), Now + Duration.FromDays(400), retention));
+        Assert.False(NoteLifecycle.IsExpired(NoteIn(NoteStatus.Active), Now + Duration.FromDays(400), retention));
     }
 }
 

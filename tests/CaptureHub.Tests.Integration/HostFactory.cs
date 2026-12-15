@@ -37,6 +37,8 @@ public sealed class HostFactory : WebApplicationFactory<Program>
         builder.ConfigureServices(services =>
         {
             services.AddSingleton<ILoggerProvider>(Logs);
+            // The background job server stays off unless a test is about background work, so hosts start and stop quickly.
+            services.Configure<CaptureHub.Infrastructure.Jobs.BackgroundJobsOptions>(options => options.Enabled = false);
             _configureServices?.Invoke(services);
         });
     }

@@ -1076,6 +1076,8 @@
         "dependencies": {
           "CaptureHub.Application": "[1.0.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
+          "Hangfire.Core": "[1.8.25, )",
+          "Hangfire.PostgreSql": "[1.21.1, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[10.0.16, )",
           "Microsoft.EntityFrameworkCore": "[10.0.16, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",

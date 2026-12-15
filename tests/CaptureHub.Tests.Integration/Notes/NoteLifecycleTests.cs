@@ -4,6 +4,7 @@ using CaptureHub.Domain.Notes;
 using CaptureHub.Domain.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using NodaTime;
 using static CaptureHub.Tests.Integration.Isolation.IsolationWorld;
 using static CaptureHub.Tests.Integration.Notes.NoteWorld;
@@ -200,6 +201,26 @@ public sealed class NoteLifecycleTests(PostgresFixture postgres)
         await using var db = world.Harness.Db();
         Assert.Equal(2, await db.AuditEvents.IgnoreQueryFilters().CountAsync(e => e.Action == "note_purged_by_retention"));
         Assert.Equal(0, await retention.PurgeExpiredAsync(100, CancellationToken.None)); // a second run finds nothing
+    }
+
+    [Fact]
+    public async Task Retention_follows_the_configured_number_of_days()
+    {
+        await using var world = await NoteWorld.StartAsync(postgres, services =>
+        {
+            services.RemoveAll<CaptureHub.Application.Notes.TrashRetentionOptions>();
+            services.AddSingleton(new CaptureHub.Application.Notes.TrashRetentionOptions(7)); // TRASH_RETENTION_DAYS=7
+        });
+        var (id, version) = await world.NewNote("short retention");
+        await world.Action("trash", id, Tag(version));
+        await using var scope = world.Harness.Host.Services.CreateAsyncScope();
+        var retention = scope.ServiceProvider.GetRequiredService<CaptureHub.Application.Notes.ITrashRetention>();
+
+        world.Harness.Clock.Advance(Duration.FromDays(7) - Duration.FromSeconds(1));
+        Assert.Equal(0, await retention.PurgeExpiredAsync(10, CancellationToken.None));
+        world.Harness.Clock.Advance(Duration.FromSeconds(1));
+        Assert.Equal(1, await retention.PurgeExpiredAsync(10, CancellationToken.None));
+        Assert.Null(await world.RowAsyncOrNull(id));
     }
 
     [Fact]
