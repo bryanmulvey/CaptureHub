@@ -195,6 +195,8 @@ public sealed class CaptureTests(PostgresFixture postgres)
         { """{"clientMutationId":"MID","text":"x","url":"ftp://example.com/file"}""", "url" },
         { """{"clientMutationId":"MID","text":"x","url":"/relative/path"}""", "url" },
         { """{"clientMutationId":"MID","text":"x","url":"https://exa mple.com/"}""", "url" },
+        { """{"clientMutationId":"MID","text":"x","url":"https://example.com/a b"}""", "url" },
+        { """{"clientMutationId":"MID","text":"x","url":"https://example.com/a\u0007b"}""", "url" },
         { """{"clientMutationId":"MID","text":"x","intent":"checklist"}""", "intent" },
         { """{"clientMutationId":"MID","text":"x","intent":"reminder"}""", "intent" },
         { """{"clientMutationId":"MID","text":"x","intent":"shout"}""", "intent" },
