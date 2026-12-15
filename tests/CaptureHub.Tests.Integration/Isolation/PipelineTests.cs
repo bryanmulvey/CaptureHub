@@ -197,11 +197,19 @@ public sealed class PipelineTests(PostgresFixture postgres)
         Assert.Contains(world.Alice.Marker, body, StringComparison.Ordinal);
         AssertNoLeak(body, world.Bob);
 
-        var created = await client.SendAsync(Post($"{OperationCatalog.BasePath}/notes", $"{{\"title\":\"claimed\",\"ownerId\":\"{bob}\"}}"));
+        // A body that names an owner is a malformed request (unknown field), and creates nothing for anyone.
+        var smuggled = await client.SendAsync(Post($"{OperationCatalog.BasePath}/notes", $"{{\"body\":\"claimed\",\"ownerId\":\"{bob}\"}}"));
+        await AssertProblemAsync(smuggled, HttpStatusCode.BadRequest, "invalid_request");
+
+        // The owner in the query or a header is ignored: the note belongs to the authenticated owner.
+        using var request = Post($"{OperationCatalog.BasePath}/notes?ownerId={bob}", "{\"body\":\"claimed\"}");
+        request.Headers.TryAddWithoutValidation("X-Owner-Id", bob.ToString());
+        var created = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         await using var db = world.Harness.Db();
         Assert.Equal(world.Alice.OwnerId, (await db.Notes.IgnoreQueryFilters().SingleAsync(n => n.Id == id)).OwnerId);
+        Assert.Equal(0, await db.Notes.IgnoreQueryFilters().CountAsync(n => n.Body == "claimed" && n.OwnerId == bob));
     }
 
     [Fact]
@@ -301,8 +309,8 @@ public sealed class PipelineTests(PostgresFixture postgres)
         using var bob = await world.TokenForAsync(world.Bob, "notes:write");
         var created = $"{OperationCatalog.BasePath}/notes";
 
-        var a = await alice.SendAsync(Post(created, "{\"title\":\"same\"}", idempotencyKey: "shared-key"));
-        var b = await bob.SendAsync(Post(created, "{\"title\":\"same\"}", idempotencyKey: "shared-key"));
+        var a = await alice.SendAsync(Post(created, "{\"title\":\"same\",\"body\":\"x\"}", idempotencyKey: "shared-key"));
+        var b = await bob.SendAsync(Post(created, "{\"title\":\"same\",\"body\":\"x\"}", idempotencyKey: "shared-key"));
         Assert.Equal(HttpStatusCode.Created, a.StatusCode);
         Assert.Equal(HttpStatusCode.Created, b.StatusCode); // Bob's key is not Alice's, so nothing is replayed across owners
         Assert.NotEqual(await BodyAsync(a), await BodyAsync(b));
@@ -323,7 +331,7 @@ public sealed class PipelineTests(PostgresFixture postgres)
 
         var first = await client.SendAsync(Post(path, "{\"title\":\"one\",\"body\":\"x\"}", idempotencyKey: "k"));
         var reordered = await client.SendAsync(Post(path, "{ \"body\": \"x\", \"title\": \"one\" }", idempotencyKey: "k")); // same request, different encoding
-        var different = await client.SendAsync(Post(path, "{\"title\":\"two\"}", idempotencyKey: "k"));
+        var different = await client.SendAsync(Post(path, "{\"title\":\"two\",\"body\":\"x\"}", idempotencyKey: "k"));
 
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
         Assert.Equal(await BodyAsync(first), await BodyAsync(reordered));
@@ -339,7 +347,7 @@ public sealed class PipelineTests(PostgresFixture postgres)
         using var client = await world.TokenForAsync(world.Alice, "notes:write");
         var path = $"{OperationCatalog.BasePath}/notes";
 
-        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.SendAsync(Post(path, "{\"title\":\"racing\"}", idempotencyKey: "race"))));
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.SendAsync(Post(path, "{\"title\":\"racing\",\"body\":\"x\"}", idempotencyKey: "race"))));
 
         var bodies = new List<string>();
         foreach (var response in responses)
@@ -361,11 +369,11 @@ public sealed class PipelineTests(PostgresFixture postgres)
         using var client = await world.TokenForAsync(world.Alice, "notes:write");
         var path = $"{OperationCatalog.BasePath}/notes";
 
-        var first = await client.SendAsync(Post(path, "{\"title\":\"weekly\"}", idempotencyKey: "weekly"));
+        var first = await client.SendAsync(Post(path, "{\"title\":\"weekly\",\"body\":\"x\"}", idempotencyKey: "weekly"));
         world.Harness.Clock.Advance(Duration.FromDays(6) + Duration.FromHours(23));
-        var stillKnown = await client.SendAsync(Post(path, "{\"title\":\"weekly\"}", idempotencyKey: "weekly"));
+        var stillKnown = await client.SendAsync(Post(path, "{\"title\":\"weekly\",\"body\":\"x\"}", idempotencyKey: "weekly"));
         world.Harness.Clock.Advance(Duration.FromHours(2));
-        var forgotten = await client.SendAsync(Post(path, "{\"title\":\"weekly\"}", idempotencyKey: "weekly"));
+        var forgotten = await client.SendAsync(Post(path, "{\"title\":\"weekly\",\"body\":\"x\"}", idempotencyKey: "weekly"));
 
         Assert.Equal(await BodyAsync(first), await BodyAsync(stillKnown));
         Assert.Equal(HttpStatusCode.Created, forgotten.StatusCode);
@@ -458,13 +466,16 @@ public sealed class PipelineTests(PostgresFixture postgres)
     }
 
     [Fact]
-    public async Task Without_the_probe_module_no_feature_endpoint_exists_yet()
+    public async Task Without_the_probe_module_only_implemented_operations_are_mounted()
     {
         await using var world = await IsolationWorld.StartAsync(postgres, probes: false);
 
         var registered = world.RegisteredOperations().Select(o => o.Operation.OperationId).ToArray();
 
-        Assert.Equal(["changePassword", "getCsrf", "getSession", "login", "logout"], registered);
-        await AssertProblemAsync(await world.AliceBrowser.GetAsync($"{OperationCatalog.BasePath}/notes"), HttpStatusCode.NotFound, "not_found");
+        // Grows with each task: T02 auth, T04 notes. Anything else is not mounted yet.
+        Assert.Equal(
+            ["archiveNote", "changePassword", "createNote", "getCsrf", "getNote", "getSession", "listNotes", "login", "logout", "purgeNote", "restoreNote", "trashNote", "updateNote"],
+            registered);
+        await AssertProblemAsync(await world.AliceBrowser.GetAsync($"{OperationCatalog.BasePath}/tags"), HttpStatusCode.NotFound, "not_found");
     }
 }

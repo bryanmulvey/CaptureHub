@@ -10,6 +10,12 @@ public enum AuditAction
     PasswordChangeFailed,
     OwnerCreated,
     PasswordResetByOperator,
+
+    /// <summary>The owner permanently deleted a note from the trash (destructive operations are audited, spec 08).</summary>
+    NotePurged,
+
+    /// <summary>The retention job removed a note that had been in the trash for 30 days.</summary>
+    NotePurgedByRetention,
 }
 
 /// <summary>

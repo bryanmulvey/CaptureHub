@@ -53,6 +53,7 @@ internal sealed class DbAuditLog(
     {
         AuditAction.OwnerCreated or AuditAction.PasswordResetByOperator => ("operator", "success"),
         AuditAction.LoginFailed or AuditAction.PasswordChangeFailed => (ownerId is null ? "anonymous" : "owner", "failure"),
+        AuditAction.NotePurgedByRetention => ("system", "success"),
         AuditAction.LoginThrottled => (ownerId is null ? "anonymous" : "owner", "throttled"),
         _ => (ownerId is null ? "anonymous" : "owner", "success"),
     };

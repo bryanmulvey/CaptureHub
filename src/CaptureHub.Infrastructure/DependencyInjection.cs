@@ -1,4 +1,6 @@
 using CaptureHub.Application.Health;
+using CaptureHub.Application.Notes;
+using CaptureHub.Infrastructure.Notes;
 using CaptureHub.Infrastructure.Identity;
 using CaptureHub.Infrastructure.Persistence;
 using CaptureHub.Infrastructure.Storage;
@@ -18,6 +20,9 @@ public static class DependencyInjection
         services.AddSingleton(dataRoot);
         services.TryAddSingleton<IClock>(SystemClock.Instance);
         services.AddOwnerIdentity();
+        services.AddScoped<INoteService, NoteService>();
+        services.AddScoped<ITrashRetention, TrashRetention>();
+        services.AddSingleton<NoteCursorCodec>();
 
         // The key ring lives on the private volume, separate from the database (spec 04/08).
         services.AddDataProtection()

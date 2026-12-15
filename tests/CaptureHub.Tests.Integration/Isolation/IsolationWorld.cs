@@ -92,12 +92,24 @@ public sealed class IsolationWorld : IAsyncDisposable
         return path;
     }
 
+    /// <summary>
+    /// A body that passes the operation's own validation and would change the target if the handler wrongly acted on it, so
+    /// "foreign object" requests prove 404 rather than being stopped earlier by a validation error. Operations that take a
+    /// body and have none here are walked with <c>{}</c>; add one when an operation's body validation would answer first.
+    /// </summary>
+    public static string SampleBody(string operationId) => operationId switch
+    {
+        "updateNote" => "{\"body\":\"hijacked\"}",
+        "createNote" => "{\"body\":\"walker\"}",
+        _ => "{}",
+    };
+
     public static HttpRequestMessage Request(CaptureHub.Application.Api.OperationInfo operation, string path, string? body = null)
     {
         var request = new HttpRequestMessage(new HttpMethod(operation.Method), path);
         if (operation.IsUnsafe)
         {
-            request.Content = new StringContent(body ?? "{}", Encoding.UTF8, "application/json");
+            request.Content = new StringContent(body ?? SampleBody(operation.OperationId), Encoding.UTF8, "application/json");
         }
 
         if (operation.RequiresIfMatch)

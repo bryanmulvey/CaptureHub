@@ -4,6 +4,7 @@ using CaptureHub.Host.Auth;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Health;
 using CaptureHub.Host.Http;
+using CaptureHub.Host.Notes;
 using CaptureHub.Infrastructure;
 using CaptureHub.Infrastructure.Storage;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -26,6 +27,7 @@ public static class AppFactory
         builder.Services.AddInfrastructure(settings.ResolveConnectionString(), dataRoot);
         builder.Services.AddOwnerWebAuth(settings);
         builder.Services.AddSingleton<IEndpointModule, AuthEndpointModule>();
+        builder.Services.AddSingleton<IEndpointModule, NoteEndpointModule>();
         builder.Services.AddSingleton<MountedRoutes>();
 
         // Strict request JSON (contract: unknown fields and wrong types are 400) and bad-request exceptions surface as
@@ -34,6 +36,7 @@ public static class AppFactory
         {
             options.SerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow;
             options.SerializerOptions.RespectNullableAnnotations = true;
+            options.SerializerOptions.Converters.Add(new InstantJsonConverter());
         });
         builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
