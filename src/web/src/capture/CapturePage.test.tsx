@@ -78,7 +78,7 @@ describe('capture page', () => {
     expect(await screen.findByText('#pin needs some text after it, so the text was saved as a plain note.')).toBeInTheDocument();
   });
 
-  it('refreshes the note lists and the tag list after a capture, because a hashtag may have created a tag', async () => {
+  it('refreshes the tag list after a capture, because a hashtag may have created a tag', async () => {
     const user = userEvent.setup();
     const rig = await openPage();
     const tagCalls = vi.mocked(rig.tags.listAll).mock.calls.length;
@@ -145,6 +145,27 @@ describe('capture page', () => {
     expect(send.mock.calls[3]?.[1]).not.toBe(third);
   });
 
+  it('uses a new mutation ID when only the tags changed, because that is a different capture', async () => {
+    const user = userEvent.setup();
+    const send = vi
+      .fn<CaptureClient['capture']>()
+      .mockResolvedValueOnce(captureFailed({ kind: 'network' }))
+      .mockResolvedValue(captureOk(makeResult()));
+    await openPage({ capture: { capture: send } });
+
+    await user.type(screen.getByLabelText('Text'), 'same words');
+    await user.click(screen.getByRole('checkbox', { name: 'home' }));
+    await user.click(screen.getByRole('button', { name: 'Capture' }));
+    await screen.findByText(/Could not save the capture\./);
+    await user.click(screen.getByRole('checkbox', { name: 'home' }));
+    await user.click(screen.getByRole('button', { name: 'Capture' }));
+    await screen.findByText('Captured.');
+
+    expect(send.mock.calls[0]?.[0].tagIds).toEqual(['home']);
+    expect(send.mock.calls[1]?.[0].tagIds).toBeUndefined();
+    expect(send.mock.calls[1]?.[1]).not.toBe(send.mock.calls[0]?.[1]);
+  });
+
   it('captures with Ctrl+Enter from the text box', async () => {
     const user = userEvent.setup();
     const rig = await openPage();
@@ -170,10 +191,10 @@ describe('capture page', () => {
     await openPage({ capture: { capture: send } });
 
     await user.type(screen.getByLabelText('Text'), 'slow');
-    await user.click(screen.getByRole('button', { name: 'Capture' }));
+    await user.keyboard('{Control>}{Enter}{/Control}');
     const busy = await screen.findByRole('button', { name: 'Capturing…' });
     expect(busy).toBeDisabled();
-    await user.keyboard('{Control>}{Enter}{/Control}');
+    await user.keyboard('{Control>}{Enter}{/Control}'); // the text box still has focus, so this reaches the form
     expect(send).toHaveBeenCalledTimes(1);
 
     finish();

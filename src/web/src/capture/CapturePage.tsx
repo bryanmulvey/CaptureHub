@@ -82,8 +82,7 @@ export function CapturePage() {
     setUrl('');
     setTagIds([]);
     textBox.current?.focus();
-    // The new note appears in the lists, and a hashtag may have created a tag.
-    void queryClient.invalidateQueries({ queryKey: ['notes'] });
+    // A hashtag may have created a tag. (The note lists need nothing: they read again whenever they are opened, see NotesProvider.)
     void queryClient.invalidateQueries({ queryKey: TAGS_KEY });
   }
 
