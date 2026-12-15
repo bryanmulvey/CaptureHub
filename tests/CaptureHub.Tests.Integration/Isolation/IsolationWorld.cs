@@ -102,6 +102,7 @@ public sealed class IsolationWorld : IAsyncDisposable
         "updateNote" => "{\"body\":\"hijacked\"}",
         "createNote" => "{\"body\":\"walker\"}",
         "createTag" => "{\"name\":\"walker\"}",
+        "capture" => "{\"clientMutationId\":\"6b1f1c52-7a0d-4c3e-9d57-0d2f2a0c1e11\",\"text\":\"walker\"}",
         "updateTag" => "{\"name\":\"hijacked\"}",
         _ => "{}",
     };

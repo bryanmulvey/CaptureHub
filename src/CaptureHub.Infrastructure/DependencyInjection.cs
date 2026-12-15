@@ -1,6 +1,8 @@
+using CaptureHub.Application.Capture;
 using CaptureHub.Application.Health;
 using CaptureHub.Application.Notes;
 using CaptureHub.Application.Tags;
+using CaptureHub.Infrastructure.Capture;
 using CaptureHub.Infrastructure.Jobs;
 using CaptureHub.Infrastructure.Notes;
 using CaptureHub.Infrastructure.Identity;
@@ -29,6 +31,7 @@ public static class DependencyInjection
         services.AddOwnerIdentity();
         services.AddScoped<INoteService, NoteService>();
         services.AddScoped<ITagService, TagService>();
+        services.AddScoped<ICaptureService, CaptureService>();
         services.AddScoped<ITrashRetention, TrashRetention>();
         services.AddSingleton<NoteCursorCodec>();
         services.AddSingleton<TagCursorCodec>();

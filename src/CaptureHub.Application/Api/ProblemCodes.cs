@@ -43,6 +43,7 @@ public static class ProblemCodes
     // 409/412/428: state conflicts and optimistic concurrency.
     public static readonly ProblemCode Conflict = new("conflict", 409, "The request conflicts with the current state");
     public static readonly ProblemCode IdempotencyKeyReused = new("idempotency_key_reused", 409, "This Idempotency-Key was already used for a different request");
+    public static readonly ProblemCode MutationIdReused = new("mutation_id_reused", 409, "This client mutation ID was already used for a different capture");
     public static readonly ProblemCode PreconditionFailed = new("precondition_failed", 412, "The resource changed since you loaded it");
     public static readonly ProblemCode PreconditionRequired = new("precondition_required", 428, "An If-Match header is required");
 
@@ -65,7 +66,7 @@ public static class ProblemCodes
     public static IReadOnlyList<ProblemCode> All { get; } =
     [
         InvalidRequest, InvalidHost, Unauthenticated, InvalidCredentials, InvalidToken, Forbidden, InsufficientScope, CredentialNotAllowed,
-        CsrfInvalid, OriginNotAllowed, NotFound, MethodNotAllowed, RequestTimeout, Conflict, IdempotencyKeyReused,
+        CsrfInvalid, OriginNotAllowed, NotFound, MethodNotAllowed, RequestTimeout, Conflict, IdempotencyKeyReused, MutationIdReused,
         PreconditionFailed, PreconditionRequired, PayloadTooLarge, UnsupportedMediaType, ValidationFailed, PasswordPolicy,
         InvalidCurrentPassword, TooManyAttempts, InternalError, ServiceUnavailable, QuotaExceeded, RequestFailed,
     ];

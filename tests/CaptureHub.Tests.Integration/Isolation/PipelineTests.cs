@@ -472,9 +472,9 @@ public sealed class PipelineTests(PostgresFixture postgres)
 
         var registered = world.RegisteredOperations().Select(o => o.Operation.OperationId).ToArray();
 
-        // Grows with each task: T02 auth, T04 notes, T05 tags. Anything else is not mounted yet.
+        // Grows with each task: T02 auth, T04 notes, T05 tags, T06 capture. Anything else is not mounted yet.
         Assert.Equal(
-            ["archiveNote", "changePassword", "createNote", "createTag", "deleteTag", "getCsrf", "getNote", "getSession", "listNotes", "listTags", "login", "logout", "purgeNote", "restoreNote", "trashNote", "updateNote", "updateTag"],
+            ["archiveNote", "capture", "changePassword", "createNote", "createTag", "deleteTag", "getCaptureResult", "getCsrf", "getNote", "getSession", "listNotes", "listTags", "login", "logout", "purgeNote", "restoreNote", "trashNote", "updateNote", "updateTag"],
             registered);
         await AssertProblemAsync(await world.AliceBrowser.GetAsync($"{OperationCatalog.BasePath}/preferences"), HttpStatusCode.NotFound, "not_found");
     }

@@ -67,6 +67,7 @@ public sealed partial class ProblemCatalogTests
         Assert.Equal(404, ProblemCodes.NotFound.Status);
         Assert.Equal(409, ProblemCodes.Conflict.Status);
         Assert.Equal(409, ProblemCodes.IdempotencyKeyReused.Status);
+        Assert.Equal(409, ProblemCodes.MutationIdReused.Status);
         Assert.Equal(412, ProblemCodes.PreconditionFailed.Status);
         Assert.Equal(428, ProblemCodes.PreconditionRequired.Status);
         Assert.Equal(413, ProblemCodes.PayloadTooLarge.Status);

@@ -1,6 +1,7 @@
 using CaptureHub.Application.Api;
 using CaptureHub.Host.Api;
 using CaptureHub.Host.Auth;
+using CaptureHub.Host.Capture;
 using CaptureHub.Host.Configuration;
 using CaptureHub.Host.Health;
 using CaptureHub.Host.Http;
@@ -30,6 +31,7 @@ public static class AppFactory
         builder.Services.AddSingleton<IEndpointModule, AuthEndpointModule>();
         builder.Services.AddSingleton<IEndpointModule, NoteEndpointModule>();
         builder.Services.AddSingleton<IEndpointModule, TagEndpointModule>();
+        builder.Services.AddSingleton<IEndpointModule, CaptureEndpointModule>();
         builder.Services.AddSingleton<MountedRoutes>();
 
         // Strict request JSON (contract: unknown fields and wrong types are 400) and bad-request exceptions surface as
