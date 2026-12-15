@@ -1,38 +1,12 @@
-import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from '../support/session';
 
 /**
  * CAP-001 / CAP-002 in a real browser against the real host, real PostgreSQL and a production web build: capturing text with
  * hashtags and #pin, a refused blank capture, and a lost response that is retried without saving the note twice.
  * (CAP-002 is validated at T12, when the reminder part of the grammar exists; its tag and pin cases run here.)
  */
-const owner = process.env['E2E_OWNER'] ?? '';
-const password = process.env['E2E_OWNER_PASSWORD'] ?? '';
 const run = Date.now().toString(36);
-
-type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
-let signedInState: StorageState | undefined;
-
-/** One real sign-in for the whole file, shared as a cookie jar (the login endpoint is rate limited on purpose). */
-const test = base.extend({
-  context: async ({ browser, baseURL }, use) => {
-    const context = await browser.newContext({ baseURL: baseURL ?? '', ...(signedInState ? { storageState: signedInState } : {}) });
-    await use(context);
-    await context.close();
-  },
-});
-
-test.beforeAll(async ({ browser, baseURL }) => {
-  if (!owner || !password) throw new Error('Run through tests/E2E/run.sh: it creates the owners and exports their credentials.');
-  const context = await browser.newContext({ baseURL: baseURL ?? '' });
-  const page = await context.newPage();
-  await page.goto('/login');
-  await page.getByLabel('Username').fill(owner);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
-  signedInState = await context.storageState();
-  await context.close();
-});
 
 test.describe.configure({ mode: 'serial' });
 

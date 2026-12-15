@@ -1,42 +1,13 @@
-import { expect, test as base, type BrowserContext, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, signedInState, test } from '../support/session';
 
 /**
  * TAG-001 / TAG-002 in a real browser against the real host, real PostgreSQL and a production web build: building and
  * editing a tag tree, tagging notes, filtering with and without child tags, deleting a tag that has children and notes,
  * and a second owner who must not see or reach any of it.
  */
-const owner = process.env['E2E_OWNER'] ?? '';
 const otherOwner = process.env['E2E_OWNER_3'] ?? '';
-const password = process.env['E2E_OWNER_PASSWORD'] ?? '';
 const run = Date.now().toString(36);
-
-type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
-let signedInState: StorageState | undefined;
-
-/** One real sign-in for the whole file, shared as a cookie jar (the login endpoint is rate limited on purpose). */
-const test = base.extend({
-  context: async ({ browser, baseURL }, use) => {
-    const context = await browser.newContext({ baseURL: baseURL ?? '', ...(signedInState ? { storageState: signedInState } : {}) });
-    await use(context);
-    await context.close();
-  },
-});
-
-async function login(page: Page, username: string) {
-  await page.goto('/login');
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
-}
-
-test.beforeAll(async ({ browser, baseURL }) => {
-  if (!owner || !otherOwner || !password) throw new Error('Run through tests/E2E/run.sh: it creates the owners and exports their credentials.');
-  const context = await browser.newContext({ baseURL: baseURL ?? '' });
-  await login(await context.newPage(), owner);
-  signedInState = await context.storageState();
-  await context.close();
-});
 
 test.describe.configure({ mode: 'serial' });
 
@@ -203,9 +174,10 @@ test('TAG-002-C: another owner sees none of these tags, and cannot filter by or 
   const homeId = stored.items.find((tag) => tag.name === home)?.id ?? '';
   expect(homeId).not.toBe('');
 
-  const context = await browser.newContext({ baseURL: baseURL ?? '' });
+  const context = await browser.newContext({ baseURL: baseURL ?? '', storageState: await signedInState(browser, baseURL, otherOwner) });
   const other = await context.newPage();
-  await login(other, otherOwner);
+  await other.goto('/inbox');
+  await expect(other.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
 
   await other.goto('/tags');
   await expect(other.getByText('You have no tags yet. Create one above.')).toBeVisible();
