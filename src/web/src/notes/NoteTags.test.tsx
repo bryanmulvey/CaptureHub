@@ -259,8 +259,9 @@ describe('filtering the note list by tag', () => {
     const { router } = renderAt('/inbox?tag=home', fakeNotes({ list }));
     await screen.findByText('Filter by tag (1 selected)');
     await router.navigate('/inbox?tag=work&match=any');
-    await screen.findByText('Filter by tag (1 selected)');
-    expect(list).toHaveBeenLastCalledWith('active', null, { tagIds: ['work'], tagMode: 'any', includeDescendants: false });
+    await waitFor(() => {
+      expect(list).toHaveBeenLastCalledWith('active', null, { tagIds: ['work'], tagMode: 'any', includeDescendants: false });
+    });
 
     await router.navigate(-1);
 
