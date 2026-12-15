@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated at the end of task T05 (gate G1 is in progress; G0 closed earlier). Everything below was run in this repository by the person or agent
+Last updated at the end of task T06 (gate G1 is in progress; G0 closed earlier). Everything below was run in this repository by the person or agent
 who wrote the code, in the environment described under "Environment". Nothing is marked done on the strength of
 compiling. "Built" and "validated" are tracked separately because three features are built before their
 acceptance tests can pass (see BUILD_PLAN.md).
@@ -14,7 +14,8 @@ acceptance tests can pass (see BUILD_PLAN.md).
 | T03 Owner-scoped persistence and authorization | **Done (built); SEC-002 is validated at T14** | schema, owner filter, PAT authentication, scope policy, Problem catalog, ETag/If-Match, idempotency, audit table, isolation harness | none at this task, by plan | Changed files and commands below. The harness proves the mechanism with test-only probe handlers; SEC-002-A/B are validated at T14 against the real endpoints |
 | T04 Notes and lifecycle | **Done; NTE-001-A, NTE-001-B and NTE-001-C pass** | note create/read/edit/archive/trash/restore/purge with ETag + If-Match + Idempotency-Key, cursor-paginated list, trash retention job (Hangfire), inbox/archive/trash UI, editor with sanitized Markdown preview and conflict panel | NTE-001-A, NTE-001-B, NTE-001-C | Commits 7fcd4d3, 3bff7ff, eda894f, bce6c2f, 4127853; commands and results below |
 | T05 Tags and filtering | **Done; TAG-001-A, TAG-001-B, TAG-002-A, TAG-002-B and TAG-002-C pass; TAG-001-C is validated in part** | tag tree API (list, create, update, delete) with per-sibling uniqueness on NFKC + invariant lower-case, depth 5, cycle refusal, 500-tag limit, ETag/If-Match, idempotent create, children reparented and assignments removed on delete with every affected note's version bumped; tag filter on the note list (all/any, include child tags); `/tags` page, tag picker in the note editor, tag filter and tag chips on Inbox/Archive/Trash | TAG-001-A, TAG-001-B, TAG-002-A, TAG-002-B, TAG-002-C (integration, plus browser flows); TAG-001-C: reparent, collision, assignment removal and note version bump. **The "dependent rule disabled" part cannot be tested until rules exist and is validated at T09** | Commits a3f7b71 (backend), deb606c (web and browser tests) and the commit that adds this entry; commands and results below |
-| T06 to T19 | Not started | | | |
+| T06 Capture pipeline and deterministic parser | **Done; CAP-001-A, B, C and D pass; the tag and `#pin` cases of CAP-002-A and CAP-002-B pass. CAP-002 as a feature is validated at T12, CAP-002-C then** | `POST /capture` and `GET /capture/{mutationId}` with a durable ledger (replay returns the original result, even after the note is purged; different content is 409), the pure hashtag and `#pin` parser, hashtag-created top-level tags (needs `tags:write`), explicit tags (needs `tags:read`), URL stored and never fetched, one transaction per capture with bounded retry for races; `/capture` page in the web app | CAP-001-A, CAP-001-B, CAP-001-C, CAP-001-D (integration, plus browser flows incl. a lost response retried once); CAP-002-A, CAP-002-B (integration, parser unit tests). **CAP-002-C (reminder-like text, invalid explicit reminder) cannot be tested before the reminder grammar exists and is validated at T12** | Commits be07f1c (backend), 85b48f5, aea46ba, f7c8a11, 81db321 (tests and web), 5b0a032 (ADR-034, browser spec), 5e6b1f1 (E2E) and the commit that adds this entry; commands and results below |
+| T07 to T19 | Not started | | | |
 
 ## What T03 changed (files)
 
@@ -114,7 +115,38 @@ One test of mine was racy, not the product: "follows the browser's back button" 
 
 Not exercised: more than 500 tags through the browser (the limit is a unit and integration case; the page shows the limit message in a component test), drag-and-drop ordering (not built), Firefox/Safari, a screen reader (labels, groups and live regions were checked through the accessibility tree in Chromium and Testing Library only).
 
-## Acceptance-test status through G0 (T04 and T05 additions are in the task table)
+## What T06 changed (files)
+
+Domain: `Capture/CaptureParser.cs` (`CaptureParser.Parse`: the pure grammar; `ParsedCapture.BuildBody`; `CaptureWarningCodes`).
+Application: `Capture/CaptureModels.cs` (intents, limits, `CaptureCommand`, results, `ICaptureService`, `CaptureFingerprint`), `Api/ProblemCodes.cs` (`mutation_id_reused`).
+Infrastructure: `Capture/CaptureService.cs` (ledger lookup, validation, hashtag planning, one `SaveChanges`, retry on unique/foreign-key violations), `DependencyInjection.cs`.
+Host: `Capture/CaptureEndpoints.cs` (`capture` and `getCaptureResult` by operation ID; source from the credential, scopes passed to the use case, `Location` and `ETag`), `AppFactory.cs`.
+Web: `src/capture/*` (client, provider, `/capture` page, failure wording, test helpers), `router.tsx`, `AppShell.tsx` (nav link), `theme.css`.
+Tests: unit `CaptureParserTests` (66 rows) and the problem-code catalog; integration `Capture/CaptureTests.cs` (40 rows) and the isolation harness (each seeded owner now has a ledger entry, `mutationId` is a seeded path value, the mounted-operation list grew by two); web `src/capture/*.test.*` (14); E2E `specs/capture.spec.ts` (5), and `support/session.ts` (one sign-in per user for every spec).
+Docs: ADR-034 (every capture rule, the deviations from the spec's wording, and what is deferred), `docs/DEVELOPMENT.md` (E2E sign-in).
+
+Defects and findings from this task's own tests and reading (each stays covered by a test): the spec's capture scope rule (spec 08: explicit tags need `tags:read`, a hashtag that creates a tag needs `tags:write`, otherwise the text stays and a warning is returned) was first missed and was implemented when the tests were written (`CAP_001_choosing_tags...`, `CAP_002_without_tags_write...`); the first hashtag-created tag got sort order 1 where the tag API gives 0 (found by `CAP_002_A_a_hashtag_creates...`); a `clientCapturedAt` with a UTC offset was rejected as malformed because the shared instant converter accepts only UTC, although the contract says RFC 3339 `date-time` (now parsed offset-aware, covered by `CAP_001_C_a_replay_through_another_route...`); the E2E suite hit the login rate limit (10 a minute per address) when a fifth spec file added a sign-in, which refused the second owner's sign-in in the tags spec, so sign-in is now shared (`support/session.ts`) instead of the limit being raised.
+
+## Verification run for T06 (all in this repository, Linux container)
+
+| Command | Result |
+|---|---|
+| `dotnet build CaptureHub.slnx -warnaserror` | 0 warnings, 0 errors |
+| `dotnet test tests/CaptureHub.Tests.Unit` | **303 passed**, 0 failed (+66: parser) |
+| `dotnet test tests/CaptureHub.Tests.Integration` (**the whole suite**, real PostgreSQL 17; the filter `~Capture` also matched the `CaptureHub` namespace) | **294 passed**, 0 failed in 11 m 30 s. This includes the 40 capture tests, the isolation walkers over the two new operations, and the spike test of risk R1, which passed in this run |
+| `cd src/web`: `npm run lint` (`--max-warnings 0`), `npm run typecheck`, `npm run build`, `npm run api:check` | all clean |
+| `cd src/web && npm test` | **181 passed** (+14: 4 client, 10 page: fields and hint, a capture with title, link and tags, warnings, tag list refresh, field errors kept next to the field, mutation ID reuse and change, tags-only change, Ctrl+Enter, double-send guard, session end) |
+| `tests/E2E/run.sh` (Playwright 1.63.0, headless Chromium, real host + PostgreSQL container) | **32 passed** (+5 capture: hashtag capture end to end, first-word `#pin`, a blank capture refused next to the field, **a response lost in transit retried with the same mutation ID and exactly one note in the inbox**, no sideways scrolling at 360 px). A first run had one failure (the login rate limit, above); the fix was to share sign-ins, not to relax the limit |
+| `python3 -I scripts/check-traceability.py --through T06`; `python3 -I scripts/generate-operation-catalog.py --check`; `python3 scripts/validate-contracts.py` | TRACEABILITY OK through T06; operation catalog current; contracts valid (70 operations, 30 MCP tools). The OpenAPI contract did not change at T06 |
+
+Mutation checks for T06 (every file committed first; source changed, tests run, source restored with `git checkout`):
+- **Parser (15):** 8 caught at once; 5 **survived** (URL exclusion, inline-code exclusion, a URL ending at `>`, trimming the body, `\`` escapes: the `#` in those tests was never allowed to start a tag anyway) and 2 did not compile. Tests with a `#` after `(`, `[`, `"` and a tag-looking word with spaces on both sides inside code were added, the two others were rewritten; all 7 are caught now.
+- **Capture service and endpoint (20):** dedup ignoring a different fingerprint, no retry after a lost race, `tags:read` not enforced, `tags:write` not enforced, original text replaced by the body, URL appended twice, a hashtag-only capture losing its text, the note intent still parsing, an explicit tag duplicated by a hashtag, the body limit after appending the URL, the storable-text check, the URL scheme check, the URL whitespace check, the per-capture tag limit, a replay without `Location`, a replay with the original version as `ETag`, a fingerprint that ignores the intent, depends on tag order, includes the source, or trims the text: **all 20 caught** (one first attempt did not compile and was redone). An earlier run of the same list over the whole capture class took about five minutes per mutation and was abandoned for targeted filters, with no result lost that mattered.
+- **Web (20):** 17 caught; 3 **survived**: the mutation ID ignoring the tag set and the double-send guard (two tests were added; both caught now) and invalidating the note lists after a capture (removed instead: the lists already read again whenever they are opened, so the line did nothing observable).
+
+Not exercised: files in a capture (T07), checklist and reminder captures (T08, T12: they answer 422 "not available yet", which is tested), rules (T09), the Android share sheet and an external MCP client (BLOCKED, below), Firefox/Safari, more than a few hundred tags through the browser, a screen reader (labels, descriptions and live regions were checked through the accessibility tree in Chromium and Testing Library only).
+
+## Acceptance-test status through G0 (T04 to T06 additions are in the task table)
 
 | Feature / test | Layer | State |
 |---|---|---|
@@ -130,9 +162,11 @@ Not exercised: more than 500 tags through the browser (the limit is a unit and i
 - **R2 CI not run on GitHub.** The workflow gained two items (operation-catalog `--check`, a `browser` job) that were validated only as YAML. GitHub Actions are pinned to major tags, not commit SHAs. `scripts/proxy-check.sh` (Caddy) is not part of CI.
 - **R3 Manual and device gates are open** (table above). Firefox was not run; Safari does not accept Secure cookies on http://localhost (ADR-025), so Safari development needs the Caddy HTTPS setup.
 - **R4 Brute-force defence limits** are in ADR-024 (the in-memory per-username layer resets on restart). An audit-write failure is logged and does not fail the request (ADR-029).
-- **R5 Deletion and retention are not built.** Owner deletion must remove audit events, preferences and owned rows in dependency order (restricting foreign keys are deliberate, ADR-027). Expired idempotency records are purged by the T04 maintenance job; the capture ledger purge arrives with T06.
+- **R5 Deletion and retention are not built.** Owner deletion must remove audit events, preferences and owned rows in dependency order (restricting foreign keys are deliberate, ADR-027). Expired idempotency records are purged by the T04 maintenance job. The capture ledger is kept until its owner is deleted (data model, ADR-034): that is what lets a replay after a purge return the original IDs, so it has no purge job.
 - **R6 Deferred schema.** The search column (tsvector/`search_items`), reminders, rules, webhooks, outbox, transfer jobs, push subscriptions and view preferences belong to their own tasks and migrations. Identity tables keep Identity's PascalCase names (`AspNetUsers`) while ours are snake_case; cosmetic.
 - **R7 Probe handlers are test-only** (`tests/CaptureHub.Tests.Integration/Support/ProbeEndpoints.cs`). The notes probes were replaced by the real endpoints at T04 and the tag probes at T05; probes remain only for operations whose features are unbuilt (`deleteChecklistItem`, `getPreferences`, `listTokens`), plus one permanent route outside the API base that deliberately forgets its owner predicate to prove the backstop. A mounted operation the walker cannot seed fails loudly, so the harness will not silently skip future endpoints.
+- **R9 Shared items do not reach the capture page yet.** The service worker already redirects a share to `/capture?draft=<id>` and stores the draft in IndexedDB (T01 spike, browser-tested). The new capture page ignores `draft`, so a shared item opens an empty form and its draft stays in IndexedDB untouched until T10 builds the queue and the draft picker. Before T06 that URL was a 404 page, so nothing regressed, but the share flow is not usable end to end, and it needs an Android device to be checked at all (PWA-002-A and C stay BLOCKED).
+- **R10 Capture grammar is partial on purpose** (ADR-034): `Add X to Y` and `Remind me …` are plain text until T08 and T12, `#createlist` is reserved and falls back to a plain note with a warning, a hashtag needs a letter (`#123` stays text) and only Basic Multilingual Plane letters are recognised. Under extreme contention (more than three lost races in a row) a capture answers 409 "send it again", which the web page and any client with the same mutation ID can retry safely.
 - **R8 The contract test project is empty;** the E2E project has no ESLint config; `dotnet list package --vulnerable` and `npm audit` run in CI only and were not re-run for this report.
 
 ## Environment
@@ -141,4 +175,4 @@ Linux container, .NET SDK 10.0.405, Node 22.23.5, Docker 29.9.3 (daemon started 
 
 ## Next task
 
-**T06 Capture pipeline and deterministic parser**, then T07 to T09. Per the approved plan the build stops at the end of G1 (T09) and waits for the owner's go-ahead for G2.
+**T07 Attachments**, then T08 and T09. Per the approved plan the build stops at the end of G1 (T09) and waits for the owner's go-ahead for G2.

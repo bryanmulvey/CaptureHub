@@ -46,7 +46,7 @@ applies migrations with the real `migrate` verb, creates three owners with the r
 passed on stdin: `E2E_OWNER`, `E2E_OWNER_2`, `E2E_OWNER_3`), runs Playwright, and removes the container. `auth-login.spec.ts`
 changes the password of owner 2; a spec that needs a second owner uses owner 3 so it never depends on another spec's side effects. It needs Docker. Run a single spec with
 `tests/E2E/run.sh specs/auth-login.spec.ts`. The login endpoint is rate limited per address (ADR-024) and the suite leaves that
-on: a spec that needs a signed-in owner signs in once in `beforeAll` and shares the cookies (see `specs/notes.spec.ts`).
+on: a spec that needs a signed-in owner imports `test` from `tests/E2E/support/session.ts`, which signs each user in once per run and shares the cookies (a second owner: `signedInState(browser, baseURL, username)`). One sign-in per spec file ran into the limit when the capture spec was added.
 
 `@playwright/test` is pinned to the version that matches the preinstalled Chromium. localhost counts as a secure
 context, so service workers and IndexedDB behave as on HTTPS. Firefox is not installed in every environment; a missing
