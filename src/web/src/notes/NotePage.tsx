@@ -16,6 +16,9 @@ export function NotePage() {
   const query = useQuery({
     queryKey: ['note', id],
     enabled: id !== undefined && id !== 'new',
+    // A note is only ever shown from a fresh read. A remembered copy would show a status and version that another page or
+    // device has since changed, and saving from it would raise a false conflict.
+    gcTime: 0,
     queryFn: async () => {
       const result = await notes.get(id ?? '');
       if (!result.ok) throw new LoadFailure(result.failure);

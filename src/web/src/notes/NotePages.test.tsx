@@ -316,6 +316,28 @@ describe('note editor', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument();
   });
 
+  it('never shows a remembered copy of a note that changed since it was last open (regression: E2E found a stale archived copy after restoring from the list)', async () => {
+    const archived = makeNote({ status: 'archived', version: 3, archivedAt: '2026-03-02T09:00:00Z' });
+    const get = vi.fn().mockResolvedValueOnce(ok(archived)).mockResolvedValue(ok(makeNote({ status: 'active', version: 4 })));
+    const update = vi.fn(() => Promise.resolve(ok(makeNote({ pinned: true, version: 5 }))));
+    const list = vi.fn((view: string) =>
+      Promise.resolve(ok(page([makeSummary({ status: view === 'active' ? 'active' : 'archived', version: view === 'active' ? 4 : 3 })]))),
+    );
+    const restore = vi.fn(() => Promise.resolve(ok(makeNote({ version: 4 }))));
+    renderAt(`/notes/${NOTE_ID}`, fakeNotes({ get, list, restore, update }));
+
+    expect(await screen.findByText('Archived')).toBeInTheDocument(); // first visit: it is archived
+    await userEvent.click(screen.getByRole('link', { name: 'Back to the list' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Restore' }));
+    await screen.findByText('Note restored to your inbox.');
+    await userEvent.click(screen.getByRole('link', { name: 'Inbox' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Plans' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Pin' })); // only an active note offers Pin
+    expect(screen.queryByRole('button', { name: 'Restore' })).not.toBeInTheDocument();
+    expect(update).toHaveBeenCalledWith(NOTE_ID, { pinned: true }, 4); // with the version the server has now, so no false conflict
+  });
+
   it('says so when the note does not exist', async () => {
     renderAt('/notes/00000000-0000-4000-8000-000000000000', fakeNotes({ get: () => Promise.resolve(failed({ kind: 'not_found' })) }));
     expect(await screen.findByRole('heading', { name: 'Note not found' })).toBeInTheDocument();

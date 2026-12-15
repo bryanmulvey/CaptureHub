@@ -67,6 +67,7 @@ export function NoteListPage({ view }: { view: NoteView }) {
       { archive: 'Note archived.', trash: 'Note moved to the trash.', restore: 'Note restored to your inbox.', purge: 'Note deleted permanently.' }[action],
     );
     setConfirming(null);
+    queryClient.removeQueries({ queryKey: ['note', note.id] });
     await queryClient.invalidateQueries({ queryKey: ['notes'] });
     heading.current?.focus(); // the control that was used is gone from the list; keep keyboard focus somewhere sensible
   }

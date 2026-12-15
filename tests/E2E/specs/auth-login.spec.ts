@@ -38,7 +38,7 @@ test('keyboard-only sign in sets an HttpOnly Secure SameSite=Lax cookie, survive
   await page.keyboard.type(password);
   await page.keyboard.press('Enter');
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Capture Hub', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Account' })).toContainText(owner);
 
   const session = (await page.context().cookies()).find((c) => c.name === '__Host-capturehub');
