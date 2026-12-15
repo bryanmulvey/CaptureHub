@@ -21,7 +21,6 @@
     <PackageVersion Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <!-- Background work (spike in T01, wired in later tasks) -->
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
-    <PackageVersion Include="Hangfire.AspNetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
     <!-- Transitive pin (audit remediation): Hangfire.Core allows Newtonsoft.Json >= 11.0.1, which carries GHSA-5crp-9r3c-p9vr (high). -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />

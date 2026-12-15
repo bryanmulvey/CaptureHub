@@ -34,9 +34,6 @@ public static class NoteLifecycle
     /// <summary>A trashed note is read-only until it is restored; an archived note can still be edited.</summary>
     public static bool CanEdit(string status) => status != NoteStatus.Trash;
 
-    public static bool IsExpired(Note note, Instant now, Duration retention) =>
-        note.Status == NoteStatus.Trash && note.TrashedAt is { } trashedAt && trashedAt + retention <= now;
-
     public static LifecycleRefusal Archive(Note note, Instant now)
     {
         if (!CanArchive(note.Status))

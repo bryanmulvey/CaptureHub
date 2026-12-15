@@ -21,7 +21,7 @@ npm run api:types      # regenerate src/api/schema.d.ts from contracts/openapi.y
 
 # Contracts and traceability (pip install -r scripts/requirements.txt)
 python scripts/validate-spec.py && python scripts/validate-contracts.py
-python scripts/check-traceability.py --through T03
+python scripts/check-traceability.py --through T04
 
 # Full stack in containers, with a smoke test
 scripts/smoke.sh
@@ -44,7 +44,8 @@ cd tests/E2E && npm ci && npm run e2e         # Chromium; the host starts itself
 `npm run e2e` runs `tests/E2E/run.sh`: it starts a throwaway `postgres:17-bookworm` container on a random loopback port,
 applies migrations with the real `migrate` verb, creates two owners with the real `owner create` verb (random password,
 passed on stdin), runs Playwright, and removes the container. It needs Docker. Run a single spec with
-`tests/E2E/run.sh specs/auth-login.spec.ts`.
+`tests/E2E/run.sh specs/auth-login.spec.ts`. The login endpoint is rate limited per address (ADR-024) and the suite leaves that
+on: a spec that needs a signed-in owner signs in once in `beforeAll` and shares the cookies (see `specs/notes.spec.ts`).
 
 `@playwright/test` is pinned to the version that matches the preinstalled Chromium. localhost counts as a secure
 context, so service workers and IndexedDB behave as on HTTPS. Firefox is not installed in every environment; a missing
@@ -68,9 +69,25 @@ Every REST operation is mounted by its contract operation ID, never by a hand-wr
 5. Return errors with `Problems.Create(http, ProblemCodes.X)`. Add a code to `ProblemCodes` only with a test.
 6. Run `dotnet test tests/CaptureHub.Tests.Integration --filter OperationWalker`. The walker reads the live route table and
    checks the new operation automatically. If it needs seed values for a path parameter it tells you which one to add to
-   `OwnerSeed.Ids` / `SeedData`. Replace the matching test-only probe in `Support/ProbeEndpoints.cs` with the real handler.
+   `OwnerSeed.Ids` / `SeedData`. Replace the matching test-only probe in `Support/ProbeEndpoints.cs` with the real handler
+   (the notes operations have no probes any more; `ProbeEndpoints` keeps the ones whose features are still unbuilt). If the
+   operation rejects an empty body, teach `IsolationWorld.SampleBody(operationId)` a valid one so the walker reaches the
+   object lookup instead of stopping at validation.
+
+Notes (T04) are the reference implementation: `Notes/NoteEndpoints.cs` (transport only) calls `INoteService`
+(`Infrastructure/Notes/NoteService.cs`), which does the owner-scoped lookup, `If-Match`, lifecycle rules, idempotency and
+audit in one unit of work. Lifecycle rules live in `Domain/Notes/NoteLifecycle.cs`; keep new rules there.
 
 Tokens (`ch_<prefix>_<secret>`) are minted by T14. Until then tests mint them with `AuthHarness.MintTokenAsync`.
+
+## Background jobs (T04 onward)
+
+`BackgroundJobsHost` runs Hangfire inside the app process with PostgreSQL storage (schema `hangfire`) and one recurring job,
+`maintenance` (hourly at minute 17, and once at start): it purges notes whose time in the trash is over
+(`TRASH_RETENTION_DAYS`, 1 to 365, default 30) and expired idempotency records, bounded per run. `BackgroundJobsOptions`
+(`Enabled`, `WorkerCount`, `PollingInterval`) is code-level configuration; integration tests turn the host off by default
+(`HostFactory`) and `BackgroundJobsTests` run a real server with it on. Jobs reach other owners' data only through the explicit
+`IgnoreQueryFilters()` paths (ADR-027).
 
 ## Owner accounts (operator CLI)
 
