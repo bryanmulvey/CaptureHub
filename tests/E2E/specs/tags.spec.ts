@@ -152,6 +152,24 @@ test('TAG-002: tag notes from the editor, then filter the inbox by tag, with and
   await expect(page).not.toHaveURL(/tag=/);
 });
 
+test('at 360 px the tags page, the open filter and the editor’s tag list need no sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  await page.goto('/tags');
+  await expect(tagRow(page, roof)).toContainText('level 3');
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  await page.goto('/inbox');
+  await page.getByText('Filter by tag').first().click();
+  await expect(page.locator('details.tag-filter').getByRole('checkbox', { name: roof, exact: true })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+
+  await page.goto('/notes/new');
+  await expect(page.getByRole('group', { name: 'Tags' }).getByRole('checkbox', { name: new RegExp(`^${roof}`) })).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
 test('TAG-001-C: deleting a tag removes it from its notes and moves its child tags up one level', async ({ page }) => {
   const stored = (await (await page.request.get('/api/v1/tags?limit=100')).json()) as { items: { id: string; name: string }[] };
   const repairsId = stored.items.find((tag) => tag.name === repairs)?.id ?? '';

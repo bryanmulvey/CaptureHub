@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated at the end of task T04 (gate G1 is in progress; G0 closed earlier). Everything below was run in this repository by the person or agent
+Last updated at the end of task T05 (gate G1 is in progress; G0 closed earlier). Everything below was run in this repository by the person or agent
 who wrote the code, in the environment described under "Environment". Nothing is marked done on the strength of
 compiling. "Built" and "validated" are tracked separately because three features are built before their
 acceptance tests can pass (see BUILD_PLAN.md).
@@ -13,7 +13,8 @@ acceptance tests can pass (see BUILD_PLAN.md).
 | T02 Identity, sessions, owner CLI | **Done** | Identity, server-side sessions, CSRF, lockout, CLI, login UI | SEC-001-A, SEC-001-B, SEC-001-C | Commit af50ad6; 43 automated integration tests (A 4, B 30 incl. theory rows, C 9) plus 4 browser tests; reruns below |
 | T03 Owner-scoped persistence and authorization | **Done (built); SEC-002 is validated at T14** | schema, owner filter, PAT authentication, scope policy, Problem catalog, ETag/If-Match, idempotency, audit table, isolation harness | none at this task, by plan | Changed files and commands below. The harness proves the mechanism with test-only probe handlers; SEC-002-A/B are validated at T14 against the real endpoints |
 | T04 Notes and lifecycle | **Done; NTE-001-A, NTE-001-B and NTE-001-C pass** | note create/read/edit/archive/trash/restore/purge with ETag + If-Match + Idempotency-Key, cursor-paginated list, trash retention job (Hangfire), inbox/archive/trash UI, editor with sanitized Markdown preview and conflict panel | NTE-001-A, NTE-001-B, NTE-001-C | Commits 7fcd4d3, 3bff7ff, eda894f, bce6c2f, 4127853; commands and results below |
-| T05 to T19 | Not started | | | |
+| T05 Tags and filtering | **Done; TAG-001-A, TAG-001-B, TAG-002-A, TAG-002-B and TAG-002-C pass; TAG-001-C is validated in part** | tag tree API (list, create, update, delete) with per-sibling uniqueness on NFKC + invariant lower-case, depth 5, cycle refusal, 500-tag limit, ETag/If-Match, idempotent create, children reparented and assignments removed on delete with every affected note's version bumped; tag filter on the note list (all/any, include child tags); `/tags` page, tag picker in the note editor, tag filter and tag chips on Inbox/Archive/Trash | TAG-001-A, TAG-001-B, TAG-002-A, TAG-002-B, TAG-002-C (integration, plus browser flows); TAG-001-C: reparent, collision, assignment removal and note version bump. **The "dependent rule disabled" part cannot be tested until rules exist and is validated at T09** | Commits a3f7b71 (backend), deb606c (web and browser tests) and the commit that adds this entry; commands and results below |
+| T06 to T19 | Not started | | | |
 
 ## What T03 changed (files)
 
@@ -82,7 +83,34 @@ Mutation checks for T04 (source changed, tests run and failed, source restored f
 
 Not exercised: the trash retention job on a real clock (tests drive an injected clock and a real Hangfire server with `RecurringJobManager.Trigger`), HTTPS behaviour of the new pages (E2E runs on the http localhost origin), Firefox/Safari.
 
-## Acceptance-test status through G0 (T04 additions are in the task table)
+## What T05 changed (files)
+
+Domain/Application: `Domain/Notes/TagTree.cs` (`TagRules`: name normalisation, colour check, limits; `TagTree`: depth, height, descendants, cycle guard, tree order), `Application/Tags/TagModels.cs` (`ITagService`, commands, results), `Application/Api/Idempotency.cs` (the request type moved out of the notes models and made reusable), `Application/Auditing/IAuditLog.cs` (`tag_deleted`), note list query gained `TagIds`, `TagMode`, `IncludeDescendants`.
+Infrastructure: `Tags/{TagService,TagCursorCodec}.cs`, `Notes/NoteService.cs` (tag filter planning and application, tag part of the cursor's filter hash), `DependencyInjection.cs`.
+Host: `Tags/TagEndpoints.cs` (4 operations by operation ID; strict PATCH parser that tells an absent `parentId` from `null`), `Http/RequestSupport.cs` (JSON body reading, `If-Match` and `Idempotency-Key` helpers shared with the note endpoints), `Notes/NoteEndpoints.cs` (only `q` is still refused), `AppFactory.cs`.
+Web: `src/api/client.ts` (the shared transport: same-origin credentials, CSRF header, `If-Match`, `Idempotency-Key`, one CSRF refresh retry), `src/tags/*` (client, provider and list hook, `/tags` page, picker, filter, chip, tree helpers), `src/notes/{notesClient,NoteListPage,NotePage,useNoteFilter}.ts*`, `router.tsx`, `AppShell.tsx`, `theme.css`.
+Tests: unit `TagRulesTests`; integration `Tags/TagTests.cs` (14 tests), isolation harness and probes updated (a permanent probe route, `/__probe/forgetful`, reads notes and tags with no owner predicate); web `src/tags/*.test.*`, `src/notes/NoteTags.test.tsx`; E2E `tests/E2E/specs/tags.spec.ts`, `run.sh` creates a third owner.
+Docs: ADR-033 (and ADR-030 marked as closed for the tag filter), `docs/DEVELOPMENT.md` (E2E owners).
+
+Defects found by this task's own tests and fixed (the browser and unit tests that found them stay as regression tests): the cycle check passed its first mutation check because the depth limit masked it, so shallow-cycle cases (self, child, grandchild) were added; **the filter checkboxes lagged behind the address** (a controlled input that waited for the navigation flickered back, and Playwright's `check()` rejected it), so the page now keeps its own copy of the filter and mirrors it to the address (the address still wins when something else changes it: a link, the browser's back button, the Inbox link); **the filter panel closed itself when the last ticked tag was unticked**; focus after a create ran while the input was still disabled by the pending render (now an effect); an E2E spec that signed in as owner 2 failed in the full run because `auth-login.spec.ts` changes that owner's password, so the suite now creates a third owner. Accessible names: `Edit<span hidden> name</span>` lost its space in the accessibility tree, so the space sits outside the hidden span.
+
+## Verification run for T05 (all in this repository, Linux container)
+
+| Command | Result |
+|---|---|
+| `dotnet build CaptureHub.slnx -warnaserror` | 0 warnings, 0 errors |
+| `dotnet test tests/CaptureHub.Tests.Unit` | **237 passed**, 0 failed (+36: tag rules, tree, patch parser) |
+| `dotnet test tests/CaptureHub.Tests.Integration --filter "FullyQualifiedName~Tags\|FullyQualifiedName~Isolation\|FullyQualifiedName~Notes"` (real PostgreSQL 17) | **125 passed**, 0 failed in 6 m 18 s. **The full integration suite was not rerun at T05** (it takes about 10 minutes and the other classes did not change); it is a gate at the end of G1 |
+| `cd src/web`: `npm run lint` (`--max-warnings 0`), `npm run typecheck`, `npm run build`, `npm run api:check` | all clean |
+| `cd src/web && npm test` | **163 passed** (+54: 7 tags client, 6 tree helpers, 18 tags page, 23 tag picker and list filter incl. back button, Inbox link, deleted tag and the panel staying open; the existing page tests only changed to expect the filter argument) |
+| `tests/E2E/run.sh` (Playwright 1.63.0, headless Chromium, real host + PostgreSQL container) | **27 passed** (+6 tags: tree build/rename/move, duplicate sibling, tagging and filtering with and without children, no sideways scrolling at 360 px on the tags page, the open filter and the editor, delete with reparent and note updates, a second owner) |
+| `python3 -I scripts/check-traceability.py --through T05`; `python3 -I scripts/generate-operation-catalog.py --check`; `python3 scripts/validate-contracts.py` | TRACEABILITY OK through T05; operation catalog current; contracts valid (70 operations, 30 MCP tools). The OpenAPI contract did not change at T05 |
+
+Mutation checks for T05 (source changed, tests run and failed, source restored from git): cycle check removed (fails once the shallow-cycle cases exist), depth limit removed, children not moved up on delete, include-descendants ignored, tag mode ignored, note versions not bumped on tag delete, tag list without the owner predicate (caught by the other-owner test), `If-Match` ignored on tag update (caught by the PATCH test; the EF concurrency token also backstops the race).
+
+Not exercised: more than 500 tags through the browser (the limit is a unit and integration case; the page shows the limit message in a component test), drag-and-drop ordering (not built), Firefox/Safari, a screen reader (labels, groups and live regions were checked through the accessibility tree in Chromium and Testing Library only).
+
+## Acceptance-test status through G0 (T04 and T05 additions are in the task table)
 
 | Feature / test | Layer | State |
 |---|---|---|
@@ -100,7 +128,7 @@ Not exercised: the trash retention job on a real clock (tests drive an injected 
 - **R4 Brute-force defence limits** are in ADR-024 (the in-memory per-username layer resets on restart). An audit-write failure is logged and does not fail the request (ADR-029).
 - **R5 Deletion and retention are not built.** Owner deletion must remove audit events, preferences and owned rows in dependency order (restricting foreign keys are deliberate, ADR-027). Expired idempotency records are purged by the T04 maintenance job; the capture ledger purge arrives with T06.
 - **R6 Deferred schema.** The search column (tsvector/`search_items`), reminders, rules, webhooks, outbox, transfer jobs, push subscriptions and view preferences belong to their own tasks and migrations. Identity tables keep Identity's PascalCase names (`AspNetUsers`) while ours are snake_case; cosmetic.
-- **R7 Probe handlers are test-only** (`tests/CaptureHub.Tests.Integration/Support/ProbeEndpoints.cs`). The notes probes were replaced by the real endpoints at T04; probes remain only for operations whose features are unbuilt. A mounted operation the walker cannot seed fails loudly, so the harness will not silently skip future endpoints.
+- **R7 Probe handlers are test-only** (`tests/CaptureHub.Tests.Integration/Support/ProbeEndpoints.cs`). The notes probes were replaced by the real endpoints at T04 and the tag probes at T05; probes remain only for operations whose features are unbuilt (`deleteChecklistItem`, `getPreferences`, `listTokens`), plus one permanent route outside the API base that deliberately forgets its owner predicate to prove the backstop. A mounted operation the walker cannot seed fails loudly, so the harness will not silently skip future endpoints.
 - **R8 The contract test project is empty;** the E2E project has no ESLint config; `dotnet list package --vulnerable` and `npm audit` run in CI only and were not re-run for this report.
 
 ## Environment
@@ -109,4 +137,4 @@ Linux container, .NET SDK 10.0.405, Node 22.23.5, Docker 29.9.3 (daemon started 
 
 ## Next task
 
-**T05 Tags and filtering**, then T06 to T09. Per the approved plan the build stops at the end of G1 (T09) and waits for the owner's go-ahead for G2.
+**T06 Capture pipeline and deterministic parser**, then T07 to T09. Per the approved plan the build stops at the end of G1 (T09) and waits for the owner's go-ahead for G2.

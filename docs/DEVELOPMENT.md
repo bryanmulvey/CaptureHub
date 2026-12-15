@@ -42,8 +42,9 @@ cd tests/E2E && npm ci && npm run e2e         # Chromium; the host starts itself
 ```
 
 `npm run e2e` runs `tests/E2E/run.sh`: it starts a throwaway `postgres:17-bookworm` container on a random loopback port,
-applies migrations with the real `migrate` verb, creates two owners with the real `owner create` verb (random password,
-passed on stdin), runs Playwright, and removes the container. It needs Docker. Run a single spec with
+applies migrations with the real `migrate` verb, creates three owners with the real `owner create` verb (random password,
+passed on stdin: `E2E_OWNER`, `E2E_OWNER_2`, `E2E_OWNER_3`), runs Playwright, and removes the container. `auth-login.spec.ts`
+changes the password of owner 2; a spec that needs a second owner uses owner 3 so it never depends on another spec's side effects. It needs Docker. Run a single spec with
 `tests/E2E/run.sh specs/auth-login.spec.ts`. The login endpoint is rate limited per address (ADR-024) and the suite leaves that
 on: a spec that needs a signed-in owner signs in once in `beforeAll` and shares the cookies (see `specs/notes.spec.ts`).
 
