@@ -23,6 +23,7 @@ export function AppShell() {
         </Link>
         {state.status === 'authenticated' && (
           <nav aria-label="Main" className="main-nav">
+            <NavLink to="/capture">Capture</NavLink>
             <NavLink to="/inbox">Inbox</NavLink>
             <NavLink to="/archive">Archive</NavLink>
             <NavLink to="/trash">Trash</NavLink>

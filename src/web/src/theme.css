@@ -547,3 +547,9 @@ textarea {
     flex-wrap: wrap;
   }
 }
+
+/* Capture (T06). */
+.capture-warnings {
+  margin: calc(var(--space) * 2) 0 0;
+  padding-inline-start: calc(var(--space) * 5);
+}

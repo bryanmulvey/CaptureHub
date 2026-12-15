@@ -4,6 +4,9 @@ import { AppShell } from './AppShell';
 import { AuthProvider } from './auth/AuthProvider';
 import { createAuthClient, type AuthClient } from './auth/authClient';
 import { RequireAuth } from './auth/RequireAuth';
+import { CapturePage } from './capture/CapturePage';
+import { CaptureProvider } from './capture/CaptureProvider';
+import { createCaptureClient, type CaptureClient } from './capture/captureClient';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -19,9 +22,10 @@ export interface Clients {
   auth: AuthClient;
   notes: NotesClient;
   tags: TagsClient;
+  capture: CaptureClient;
 }
 
-export function createRoutes({ auth, notes, tags }: Clients): RouteObject[] {
+export function createRoutes({ auth, notes, tags, capture }: Clients): RouteObject[] {
   return [
     {
       path: '/',
@@ -29,7 +33,9 @@ export function createRoutes({ auth, notes, tags }: Clients): RouteObject[] {
         <AuthProvider client={auth}>
           <NotesProvider client={notes}>
             <TagsProvider client={tags}>
-              <AppShell />
+              <CaptureProvider client={capture}>
+                <AppShell />
+              </CaptureProvider>
             </TagsProvider>
           </NotesProvider>
         </AuthProvider>
@@ -44,6 +50,7 @@ export function createRoutes({ auth, notes, tags }: Clients): RouteObject[] {
             { path: 'archive', element: <NoteListPage view="archived" /> },
             { path: 'trash', element: <NoteListPage view="trash" /> },
             { path: 'notes/:id', element: <NotePage /> },
+            { path: 'capture', element: <CapturePage /> },
             { path: 'tags', element: <TagsPage /> },
             { path: 'account/password', element: <ChangePasswordPage /> },
           ],
@@ -57,7 +64,12 @@ export function createRoutes({ auth, notes, tags }: Clients): RouteObject[] {
 /** The real clients share one in-memory CSRF token store, so a refresh made by one is seen by the other. */
 function createClients(): Clients {
   const csrf = createCsrfStore();
-  return { auth: createAuthClient(undefined, csrf), notes: createNotesClient(undefined, csrf), tags: createTagsClient(undefined, csrf) };
+  return {
+    auth: createAuthClient(undefined, csrf),
+    notes: createNotesClient(undefined, csrf),
+    tags: createTagsClient(undefined, csrf),
+    capture: createCaptureClient(undefined, csrf),
+  };
 }
 
 export const createRouter = () => createBrowserRouter(createRoutes(createClients()));
@@ -72,5 +84,14 @@ const unreachableTags: TagsClient = (() => {
   return { listAll: refuse, create: refuse, update: refuse, remove: refuse };
 })();
 
-export const createTestRouter = (initialEntries: string[], auth: AuthClient, notes: NotesClient = unreachableNotes, tags: TagsClient = unreachableTags) =>
-  createMemoryRouter(createRoutes({ auth, notes, tags }), { initialEntries });
+const unreachableCapture: CaptureClient = {
+  capture: () => Promise.resolve({ ok: false, failure: { kind: 'network' } } as const),
+};
+
+export const createTestRouter = (
+  initialEntries: string[],
+  auth: AuthClient,
+  notes: NotesClient = unreachableNotes,
+  tags: TagsClient = unreachableTags,
+  capture: CaptureClient = unreachableCapture,
+) => createMemoryRouter(createRoutes({ auth, notes, tags, capture }), { initialEntries });
