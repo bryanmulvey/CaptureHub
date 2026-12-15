@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { useAuth } from './auth/AuthProvider';
 
 export function AppShell() {
@@ -21,6 +21,13 @@ export function AppShell() {
         <Link to="/" className="brand">
           Capture Hub
         </Link>
+        {state.status === 'authenticated' && (
+          <nav aria-label="Main" className="main-nav">
+            <NavLink to="/inbox">Inbox</NavLink>
+            <NavLink to="/archive">Archive</NavLink>
+            <NavLink to="/trash">Trash</NavLink>
+          </nav>
+        )}
         {state.status === 'authenticated' && (
           <nav aria-label="Account">
             <span className="who">{state.session.username}</span>

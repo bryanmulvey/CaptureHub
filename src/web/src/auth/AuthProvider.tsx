@@ -11,6 +11,8 @@ interface AuthContextValue {
   signIn: (username: string, password: string) => Promise<AuthFailure | null>;
   signOut: () => Promise<AuthFailure | null>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<AuthFailure | null>;
+  /** The server said the session is over (401 on a request): show the sign-in page instead of a broken screen. */
+  expire: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -41,6 +43,9 @@ export function AuthProvider({ client, children }: { client: AuthClient; childre
 
   const value: AuthContextValue = {
     state,
+    expire: () => {
+      setState((current) => (current.status === 'authenticated' ? { status: 'anonymous', unreachable: false } : current));
+    },
     signIn: (username, password) =>
       run(
         () => client.login(username, password),

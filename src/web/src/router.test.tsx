@@ -13,9 +13,9 @@ const signedIn: AuthClient = {
 };
 
 describe('routing shell', () => {
-  it('renders the start page with a skip link and a main landmark for a signed-in owner', async () => {
+  it('renders the inbox with a skip link and a main landmark for a signed-in owner', async () => {
     render(<RouterProvider router={createTestRouter(['/'], signedIn)} />);
-    expect(await screen.findByRole('heading', { level: 1, name: 'Capture Hub' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Inbox' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main');
     expect(screen.getByRole('main')).toBeInTheDocument();
   });
