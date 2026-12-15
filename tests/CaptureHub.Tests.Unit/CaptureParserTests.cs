@@ -21,6 +21,8 @@ public sealed class CaptureParserTests
     [InlineData("line one #home\nline two", "line one\nline two")]
     [InlineData("line one\n#home line two", "line one\nline two")]
     [InlineData("one #home\n\n  indented #home\n", "one\n\n  indented")]
+    [InlineData("Buy batteries\n#home", "Buy batteries")] // what a removal leaves at the very start or end of the text goes too
+    [InlineData("#home\nBuy batteries", "Buy batteries")]
     public void A_recognised_hashtag_leaves_the_body_with_the_space_it_used(string text, string expected) =>
         Assert.Equal(expected, Body(text, "home"));
 
@@ -108,7 +110,17 @@ public sealed class CaptureParserTests
     [InlineData("<https://example.com/a#b>")]
     [InlineData("HTTPS://EXAMPLE.COM/#home")]
     [InlineData("https://example.com/ok #")]
+    [InlineData("https://example.com/a(#frag")] // a '#' that a tag could start after is still inside the address
+    [InlineData("https://example.com/?q=[#frag")]
+    [InlineData("https://example.com/?q=\"#frag")]
     public void A_hash_inside_a_url_is_a_fragment_not_a_tag(string text) => Assert.Empty(Tags(text));
+
+    [Fact]
+    public void A_url_inside_angle_brackets_ends_at_the_closing_bracket()
+    {
+        Assert.Equal(["tag"], Tags("<https://example.com/x>(#tag)"));
+        Assert.Equal(["tag"], Tags("<https://example.com/x>[#tag]"));
+    }
 
     [Fact]
     public void A_tag_next_to_a_url_is_still_a_tag() => Assert.Equal(["home"], Tags("https://example.com/page#section #home"));
@@ -120,6 +132,8 @@ public sealed class CaptureParserTests
     [InlineData("~~~sh\n#home\n~~~")]
     [InlineData("before\n```\n#home\nafter with no closing fence")]
     [InlineData("   ```\n#home\n```")]
+    [InlineData("run `git commit -m #fix now` please")] // a tag-looking word with spaces on both sides, inside code
+    [InlineData("run ``a ` #fix now`` please")]
     public void A_hash_inside_code_is_not_a_tag(string text) => Assert.Empty(Tags(text));
 
     [Fact]
@@ -128,6 +142,13 @@ public sealed class CaptureParserTests
         Assert.Equal(["home"], Tags("`code` #home"));
         Assert.Equal(["home"], Tags("a ` lone backtick #home"));
         Assert.Equal(["home"], Tags("```\ncode\n```\n#home after"));
+    }
+
+    [Fact]
+    public void An_escaped_backtick_does_not_open_code()
+    {
+        Assert.Equal(["home"], Tags("a \\` #home \\` b"));
+        Assert.Equal(["home"], Tags("a \\`code \\` and #home"));
     }
 
     [Fact]
